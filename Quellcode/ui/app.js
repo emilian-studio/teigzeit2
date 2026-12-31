@@ -37,7 +37,6 @@ const dauer = m => {
   if (m < 3) { const s = Math.round(m * 12) * 5; return s < 100 ? s + ' s' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`; }
   return m < 12 ? knapp(Math.round(m * 2) / 2) + ' min' : Math.round(m) + ' min';
 };
-const pro = () => z.stufe === 'pro';
 
 const REGLER = {
   anzahl: [['anzahl', 'Wie viele?', 1, 20, 1]],
@@ -52,7 +51,7 @@ const TEIGREGLER = ['temp', 'phasen', 'zutat', 'kneten'].flatMap(k => REGLER[k])
 
 // ---------- Zustand ----------
 let z = {
-  stufe: 'einfach', art: 'papapizza', je: {}, ...OHNE, ...ARTEN.papapizza.g, raum: 21, kuehl: 5, teig: 24, maschine: 0, hefeart: 'frisch', modus: 'hefe', hefeG: 1, essen: 0, lauf: 0, korr: 1, vorschlag: 0,
+  art: 'papapizza', je: {}, ...OHNE, ...ARTEN.papapizza.g, raum: 21, kuehl: 5, teig: 24, maschine: 0, hefeart: 'frisch', modus: 'hefe', hefeG: 1, essen: 0, lauf: 0, korr: 1, vorschlag: 0,
   bart: 'papapizza', bgew: 240, ofen: 'pizza', grade: {}, unter: {}, belag: 1, braun: 1, umluft: 0, timer: { ende: 0, dauer: 0, wechsel: 0, text: '' },
   oefen: [{ id: 'pizza', name: 'Pizzaofen', max: 450, typ: 'pizza', korr: 0 }, { id: 'haus', name: 'Haushaltsofen', max: 250, typ: 'haus', korr: 0 }], buch: [],
   stand: 0, verschoben: 0, auto: 1, ziel: 0, fertig: 0, frage: 0, zeitenOk: 0,
@@ -181,7 +180,7 @@ let akt;
 function schritte(p, start, wt, bk = backen(p.art, p.gewicht)) {
   const e = gesamt(p), viele = p.anzahl > 1, art = basis(p.art), laib = art === 'brot' || art === 'focaccia';
   const s = [...(p.vor ? [['vor', -vorlauf(p), 10, 'Vorteig mischen', 'Mehl, Wasser und die ganze Hefe verrühren, bis kein trockenes Mehl mehr da ist. Abdecken und bei Zimmertemperatur stehen lassen. Fertig ist er, wenn er viele Blasen hat und in der Mitte gerade leicht einsinkt.']] : []),
-    ['knet', -KNETEN, 30, p.vor ? 'Hauptteig kneten' : 'Teig kneten', `${p.vor ? 'Alle restlichen Zutaten zum Vorteig geben. ' : ''}Nimm Wasser mit etwa ${zahl(wt)} °C. Alles 10 bis 15 Minuten glatt kneten, dann abdecken und bei Raumtemperatur stehen lassen.${pro() ? ` Der Teig soll danach etwa ${grad(p.teig)} haben.` : ''}${art === 'brot' && p.stock > 1.5 ? ' Wenn du noch da bist, in der ersten Stunde ein- bis zweimal von allen Seiten zur Mitte falten.' : ''}`]];
+    ['knet', -KNETEN, 30, p.vor ? 'Hauptteig kneten' : 'Teig kneten', `${p.vor ? 'Alle restlichen Zutaten zum Vorteig geben. ' : ''}Nimm Wasser mit etwa ${zahl(wt)} °C. Alles 10 bis 15 Minuten glatt kneten, dann abdecken und bei Raumtemperatur stehen lassen. Der Teig soll danach etwa ${grad(p.teig)} haben.${art === 'brot' && p.stock > 1.5 ? ' Wenn du noch da bist, in der ersten Stunde ein- bis zweimal von allen Seiten zur Mitte falten.' : ''}`]];
   if (p.kalt) s.push(['kalt', p.stock, 10, 'In den Kühlschrank', 'Luftdicht abdecken und kalt stellen. Der Teig geht dort langsam weiter.']);
   s.push(['form', p.stock + p.kalt, 30, ARTEN[p.art].form, (p.kalt ? 'Aus dem Kühlschrank holen. ' : '') + (art === 'focaccia' ? 'Teig auf ein geöltes Blech geben und sanft auseinanderziehen.' : viele ? 'Teig teilen und jedes Stück straff rund formen.' : 'Teig straff in Form bringen.') + ' Abdecken und weitergehen lassen.']);
   if (p.stueck * 60 > bk.vor) s.push(['ofen', e - bk.vor / 60, 5, 'Ofen vorheizen', `${bk.o.name} auf ${grad(bk.grad)}${bk.unter === 'blech' ? '' : `, ${UNAME[bk.unter]} mit aufheizen`}.`]);
@@ -217,8 +216,6 @@ function ring(sel, teile, stand, mitte) {
 
 function zeigen() {
   akt = rechnen(); const { p, e, vt, lang, fehler, rez, start, fenster, prozent } = akt, laeuft = !!z.lauf, A = ARTEN[z.art], bk = backen(z.art, z.gewicht), jetzt = Date.now();
-  document.documentElement.dataset.stufe = z.stufe;
-  $$('[data-stufe]').filter(b => b.tagName === 'BUTTON').forEach(b => druecken(b, b.dataset.stufe === z.stufe));
   $$('.eingabe').forEach(f => { f.disabled = laeuft; f.hidden = laeuft; });
   $('[data-arten=teig]').hidden = laeuft; $$('[data-arten=teig] button').forEach(b => druecken(b, b.dataset.art === z.art));
   $('#anzahl').max = Math.max({ papabrot: 6, brot: 6, focaccia: 6, broetchen: 30 }[z.art] || 20, z.anzahl); $('[for=anzahl] span').textContent = `Wie viele ${A.stk}?`; setzeRegler('anzahl', z.anzahl, z.anzahl);
@@ -296,9 +293,9 @@ function zeigen() {
   const ml = hv * 100, gl = Math.ceil(hv); $('#d-loesung').hidden = hv >= 2 || ml > wv;
   $('#loesung').textContent = `Löse ${gl} g Hefe in ${99 * gl} g Wasser auf und rühr gut um. Davon gibst du ${zahl(ml)} g in den ${vt ? 'Vorteig' : 'Teig'} und nimmst dort nur noch ${zahl(wv - ml * .99)} g normales Wasser dazu. Den Rest der Lösung schüttest du weg.`;
   const m = Teig.mehlTipp(akt.ende.alter), belegt = loest(z.art) === 'stueck';
-  $('#s-mehl').textContent = belegt ? (pro() ? m.w : 'Eiweiß ' + m.eiweiss) : 'Type 550';
-  $('#mehl').textContent = belegt ? `Nimm Pizzamehl (Tipo 00) oder Type 550 mit ${m.eiweiss} Eiweiß, das steht hinten auf der Packung. Je länger der Teig geht, desto mehr Eiweiß braucht er.${pro() ? ` Backstärke ${m.w}, Hefeanteil ${zahl(prozent * Teig.FAKTOR[z.hefeart], 3)} %.` : ''}`
-    : `Weizenmehl Type 550 klappt immer. Bis zu ein Drittel kannst du durch Vollkorn oder Roggen ersetzen, dann 2 bis 3 % mehr Wasser nehmen und früher nachschauen: Vollkorn geht schneller.${pro() ? ` Hefeanteil ${zahl(prozent * Teig.FAKTOR[z.hefeart], 3)} %.` : ''}`;
+  $('#s-mehl').textContent = belegt ? m.w : 'Type 550';
+  $('#mehl').textContent = belegt ? `Nimm Pizzamehl (Tipo 00) oder Type 550 mit ${m.eiweiss} Eiweiß, das steht hinten auf der Packung. Je länger der Teig geht, desto mehr Eiweiß braucht er. Backstärke ${m.w}, Hefeanteil ${zahl(prozent * Teig.FAKTOR[z.hefeart], 3)} %.`
+    : `Weizenmehl Type 550 klappt immer. Bis zu ein Drittel kannst du durch Vollkorn oder Roggen ersetzen, dann 2 bis 3 % mehr Wasser nehmen und früher nachschauen: Vollkorn geht schneller. Hefeanteil ${zahl(prozent * Teig.FAKTOR[z.hefeart], 3)} %.`;
 
   // Mein Teig: der laufende Teig mit dem nächsten Handgriff
   $('#start').hidden = laeuft || !!fehler || !!planfehler || spaet; $('#start small').textContent = offenF || !z.zeitenOk ? 'Vorher noch eine kurze Frage' : `Start ${tag(los)} um ${uhr(los)} Uhr`; $('#p-unter').hidden = !laeuft; $('#band').hidden = !laeuft; $('#leer').hidden = laeuft || !!z.frage; $('#nachher').hidden = laeuft || !z.frage; $('#laeuft').hidden = !laeuft;
@@ -506,7 +503,6 @@ function soFrueh() { z.auto = 1; z.ziel = Date.now() + 36e5; const t = frueheste
 $('#ofenwahl').onclick = ev => { const b = ev.target.closest('button'); if (b) { z.ofen = b.dataset.id; zeigen(); sichern(); } };
 $('#unterlage').onclick = ev => { const u = ev.target.dataset.u; if (u) { z.unter[backen(z.bart, z.bgew).key] = u; zeigen(); sichern(); } };
 $$('[data-back]').forEach(w => w.onclick = ev => { if (ev.target.dataset.w) { z[w.dataset.back] = +ev.target.dataset.w; zeigen(); sichern(); } });
-$$('button[data-stufe]').forEach(b => b.onclick = () => { z.stufe = b.dataset.stufe; zeigen(); sichern(); });
 
 // Öfen bearbeiten
 function zeigeOefen() {
@@ -564,8 +560,8 @@ $('#svg').onpointerdown = $('#svg').onpointermove = ev => { zeiger = ev.clientX 
 $('#svg').onpointerleave = () => { zeiger = null; malen(); };
 $('#d-kurve').ontoggle = malen; addEventListener('resize', malen);
 
-$('#begriffe').innerHTML = [['Gehen lassen', 'Der Teig steht und die Hefe macht ihn luftig. Erst als ganzer Teig, dann noch einmal geformt.'], ['Vorteig', 'Etwas Mehl, Wasser und die Hefe gehen schon mal vor. Das gibt mehr Geschmack und spart Hefe. Danach kommt der Rest dazu.'], ['Reif', 'Der Teig ist genau richtig zum Backen: locker, aber noch nicht zusammengefallen.'], ['Fingerprobe', 'Drück mit dem Finger leicht in den Teig. Kommt die Delle langsam zurück, kann er in den Ofen.'],
-  ['Frischhefe und Trockenhefe', 'Frischhefe ist der weiche Würfel aus dem Kühlregal, Trockenhefe das Pulver im Tütchen.'], ['Wenig Hefe', 'Dauert länger, dafür schmeckt der Teig besser und liegt leichter im Magen.'], ['Vorteig und Kühlschrank', 'Passt es mit deinen Zeiten nicht anders, plant die App den Teig über den Kühlschrank. Dort geht er viel langsamer.'], ['Pro', 'Oben rechts umschalten, wenn du Wasser, Salz, Gehphasen und den Verlauf selbst einstellen willst.']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+$('#begriffe').innerHTML = [['Stockgare und Stückgare', 'Stockgare heißt: Der ganze Teig geht am Stück. Stückgare heißt: Die geformten Kugeln oder Laibe gehen noch einmal.'], ['Gehen lassen', 'Der Teig steht und die Hefe macht ihn luftig. Erst als ganzer Teig, dann noch einmal geformt.'], ['Vorteig', 'Etwas Mehl, Wasser und die Hefe gehen schon mal vor. Das gibt mehr Geschmack und spart Hefe. Danach kommt der Rest dazu.'], ['Reif', 'Der Teig ist genau richtig zum Backen: locker, aber noch nicht zusammengefallen.'], ['Fingerprobe', 'Drück mit dem Finger leicht in den Teig. Kommt die Delle langsam zurück, kann er in den Ofen.'],
+  ['Frischhefe und Trockenhefe', 'Frischhefe ist der weiche Würfel aus dem Kühlregal, Trockenhefe das Pulver im Tütchen.'], ['Wenig Hefe', 'Dauert länger, dafür schmeckt der Teig besser und liegt leichter im Magen.'], ['Vorteig und Kühlschrank', 'Passt es mit deinen Zeiten nicht anders, plant die App den Teig über den Kühlschrank. Dort geht er viel langsamer.']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 
 // ---------- Glas-Fenster von unten ----------
 let vorherFokus = null;

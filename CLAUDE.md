@@ -13,7 +13,7 @@ Web-App (Vanilla JS, keine Abhängigkeiten, deutsch), dazu eine Mac-Hülle in Sw
 - Gebäck-Auswahl `.arten` steht oben und zeigt alle Sorten umgebrochen auf einen Blick (Wunsch des Nutzers), Anzahl per Schieber `#anzahl`. Im Datum-Fenster steht der Hinweis über den Rädern, damit sie beim Drehen nicht wegrutschen.
 - Seiten zeigen sonst nur Ring, `.felder` und `.reihe`-Zeilen, alles andere liegt in Glas-Fenstern `#blatt-…` (`blatt(id)` öffnet, `blatt()` schließt, Knöpfe über `data-blatt`/`data-zu`). Drehräder: `RAEDER` in `app.js`; nur den inneren `span` drehen, sonst verrutschen die Einrastpunkte.
 - Planen-Seite: `klappt()` prüft Termine (blasse Chips), `ausweg()` nennt verwandtes Gebäck, `vorschlagen()` statt `machbar()`, wenn der Nutzer den Termin nicht selbst gewählt hat. `#start` liegt außerhalb der Bereiche, weil deren Übergang fixierte Elemente mitzieht. `versatz` fragt nach verspätetem Abhaken.
-- Wünsche: aufgeräumt, Details ausklappbar, wenig Hefe. „Einfach“ ohne Fachbegriffe (`data-einfach`), „Pro“ mit allem (`data-pro`).
+- Wünsche: aufgeräumt, Details ausklappbar, wenig Hefe. Kein Umschalter Einfach/Pro mehr, es gibt nur noch den vollen Umfang (Wunsch des Nutzers).
 - Eigene Rezepte des Nutzers: `papapizza`, `papabrot` in `ARTEN` mit Vorteig (`vor` in Stunden, Rechnung in `Teig.vorteig`). `eich` hält die erprobten 40 min beim Brot fest.
 - Speicher: `localStorage` `teigzeit2`, Mac `Daten/teigzeit2.json`. Neue UI-Dateien auch in `sw.js` und `build_app.sh` eintragen.
 - Stand: Mac-App ist noch nicht gebaut oder getestet, iPhone ist nur in Handygröße im Browser geprüft.

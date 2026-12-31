@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" data-stufe="einfach"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Hefemenge, Gehzeit, Backzeit und Zeitplan für Pizza, Brot und Flammkuchen">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Teigzeit 2"><meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -13,7 +13,6 @@
     <button data-tab="plan"><svg viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0ZM6 8c1-3 3.5-4 6-4s5 1 6 4"/></svg>Mein Teig</button>
     <button data-tab="backen"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 6 5.5 6 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5 .3 1.5 1 2.2 2 2.5C10 8 10.5 5 12 3Z"/></svg>Backen</button>
   </nav>
-  <div class="wahl klein" role="group" aria-label="Umfang"><button data-stufe="einfach">Einfach</button><button data-stufe="pro">Pro</button></div>
 </header>
 <main>
 <button class="band" id="band" hidden></button>
@@ -49,7 +48,7 @@
       <button class="reihe" data-blatt="b-genau"><span>Belag und Bräune</span><output id="s-genau"></output></button>
       <button class="reihe" data-blatt="b-tabelle"><span>Andere Temperaturen</span></button>
       <button class="reihe" data-blatt="b-oefen"><span>Meine Öfen</span><output id="s-oefen"></output></button>
-      <button class="reihe" data-blatt="b-formel" data-pro><span>So wird gerechnet</span></button>
+      <button class="reihe" data-blatt="b-formel"><span>So wird gerechnet</span></button>
     </div>
   </div>
   <aside class="rechts"><div class="karte"><h2>So backst du</h2><ol id="b-schritte" class="schritte"></ol></div></aside>
@@ -99,12 +98,12 @@
       <div id="zwei" data-regler="zwei" hidden></div>
       <div id="hefebox" hidden><label class="gross-feld" for="hefeG"><span>So viel Hefe nehme ich</span><span><input type="number" inputmode="decimal" id="hefeG" min="0.01" max="100" step="0.01"> g</span></label>
         <div class="schnell" id="hefeschnell"></div><p class="leise" id="hefeerg"></p></div></div></details>
-      <details data-pro><summary><span>Gehphasen genau einstellen</span><output id="s-phasen"></output></summary><div><div data-regler="phasen"></div></div></details>
+      <details><summary><span>Gehphasen</span><output id="s-phasen"></output></summary><div><div data-regler="phasen"></div></div></details>
       <details><summary><span>Hefeart</span><output id="s-hefeart"></output></summary><div><div class="wahl" data-feld="hefeart"><button data-w="frisch">Frischhefe</button><button data-w="trocken">Trockenhefe</button></div><p class="leise">Trockenhefe ist etwa dreimal so stark wie frische. Die App rechnet das um.</p><div class="hinweis neutral" id="korr" hidden><span></span><button>Zurücksetzen</button></div></div></details>
-      <details data-pro><summary><span>Wasser, Salz und Öl</span><output id="s-zutat"></output></summary><div><div data-regler="zutat"></div></div></details>
-      <details data-pro><summary><span>Kneten</span><output id="s-kneten"></output></summary><div><div class="wahl" data-feld="maschine"><button data-w="0">Von Hand</button><button data-w="1">Maschine</button></div><div data-regler="kneten"></div></div></details>
-      <details id="d-kurve" data-pro><summary><span>Verlauf der Gare</span><output id="s-kurve"></output></summary><div><p id="lese" class="leise"></p><svg id="svg" role="img" aria-label="Reife und Teigtemperatur über die Gehzeit"></svg></div></details>
-      <details data-einfach><summary><span>Begriffe kurz erklärt</span></summary><div><dl id="begriffe"></dl></div></details>
+      <details><summary><span>Wasser, Salz und Öl</span><output id="s-zutat"></output></summary><div><div data-regler="zutat"></div></div></details>
+      <details><summary><span>Kneten</span><output id="s-kneten"></output></summary><div><div class="wahl" data-feld="maschine"><button data-w="0">Von Hand</button><button data-w="1">Maschine</button></div><div data-regler="kneten"></div></div></details>
+      <details id="d-kurve"><summary><span>Verlauf der Gare</span><output id="s-kurve"></output></summary><div><p id="lese" class="leise"></p><svg id="svg" role="img" aria-label="Reife und Teigtemperatur über die Gehzeit"></svg></div></details>
+      <details><summary><span>Begriffe kurz erklärt</span></summary><div><dl id="begriffe"></dl></div></details>
 </div></div><button class="voll breit" data-zu>Fertig</button></div>
 <div class="blatt" id="blatt-b-was" role="dialog" aria-modal="true" aria-labelledby="bt-b-was" tabindex="-1"><div class="griff"><h2 id="bt-b-was">Teig je Stück</h2></div>
 <div class="blattinhalt"><div id="b-gewicht"></div></div><button class="voll breit" data-zu>Fertig</button></div>

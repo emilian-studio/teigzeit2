@@ -1,6 +1,6 @@
 # Teigzeit 2
 
-Oben rechts schaltest du zwischen **Einfach** und **Pro** um. „Einfach“ kommt ohne Fachwörter aus. „Pro“ zeigt zusätzlich Gehphasen, Wasser, Salz, Öl, Kneten, den Verlauf der Gare und die Rechenwege. Deine Werte bleiben beim Umschalten erhalten.
+Genauere Einstellungen wie Gehphasen, Wasser, Salz, Öl, Kneten und den Verlauf der Gare findest du unter „Mehr einstellen“. Dort sind auch die Begriffe kurz erklärt.
 
 ## Planen
 

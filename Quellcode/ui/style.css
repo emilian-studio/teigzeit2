@@ -33,8 +33,6 @@ fieldset{border:0;margin:0;padding:0;min-width:0}fieldset:disabled{opacity:.6}
 .wahl:has(>:nth-child(3):last-child){--n:3}.wahl:has(>:nth-child(4):last-child){--n:4}.wahl:has(>:nth-child(5):last-child){--n:5}
 .wahl:has(>:nth-child(2)[aria-pressed=true]){--i:1}.wahl:has(>:nth-child(3)[aria-pressed=true]){--i:2}.wahl:has(>:nth-child(4)[aria-pressed=true]){--i:3}.wahl:has(>:nth-child(5)[aria-pressed=true]){--i:4}
 }
-.wahl.klein{background:var(--karte);display:grid;grid-template-columns:1fr 1fr}.wahl.klein button{min-height:36px;font-size:14px;padding:4px 12px}
-[data-stufe=einfach] [data-pro],[data-stufe=pro] [data-einfach]{display:none}
 
 .arten{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
 .arten button{flex:1 1 auto;border-radius:22px;padding:8px 10px;font-size:15px;background:var(--karte)}.arten [aria-pressed=true]{background:#fff;color:#000}
@@ -149,6 +147,7 @@ body[data-tab=teig]:has(#start:not([hidden])){--hoch:62px}body[data-tab=teig] ma
 .dranbox #j-wann{color:var(--c);font-weight:600}.dranbox h2{font-size:28px;margin:2px 0 12px}.dranbox .knoepfe{margin-top:16px}.mengen{list-style:none;margin:0 0 12px;padding:0}.mengen:empty{display:none}.mengen li{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--linie)}.mengen b{font-size:20px;letter-spacing:-.02em}
 .leer p{margin-bottom:16px}.antworten{display:grid;gap:8px;margin-top:14px}#kal-los{margin:14px 0 10px}.klein{font-size:13px}
 
+@media(min-width:861px){.kopf .marke{flex:1}.kopf::after{content:"";flex:1}.kopf .tabs{margin-inline:0}}
 @media(max-width:860px){
 main{padding:4px max(16px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .kopf{justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 16px 6px}
