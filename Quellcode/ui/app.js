@@ -225,7 +225,7 @@ function zeigen() {
   // Kopf mit Ring: Anteile der Gehphasen, bei laufendem Teig der Fortschritt
   const zeit = z.modus === 'zeit', los = start - vorlauf(p) * H, anfang = p.vor ? los : start, stand = laeuft ? Math.max(0, Math.min(1, (jetzt - anfang) / (p.essen - anfang))) : 1;
   const phasen = [[p.vor, 'var(--vor)', 'Vorteig'], [p.stock, 'var(--raum)', 'Ganzer Teig'], [p.kalt, 'var(--kalt)', 'Kühlschrank'], [p.stueck, 'var(--form)', 'Geformt']].filter(x => x[0]);
-  $('#titel').textContent = laeuft ? A.n : 'Was backst du?'; $('#intro').hidden = laeuft || !!z.zeitenOk; zeigeWann();
+  $('#titel').textContent = A.n; $('#titel').hidden = !laeuft; $('#intro').hidden = laeuft || !!z.zeitenOk; zeigeWann();
   $('#anzahlbox label').textContent = `Wie viele ${A.stk}?`;
   $('#ergebnis').hidden = !!planfehler && !laeuft; $('#laufkarte').hidden = !laeuft; $('#ueberblick').hidden = $('#ablaufkarte').hidden = laeuft;
   if (fehler) {
