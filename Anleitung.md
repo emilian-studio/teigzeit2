@@ -4,28 +4,30 @@ Oben rechts schaltest du zwischen **Einfach** und **Pro** um. „Einfach“ komm
 
 ## Planen
 
+Der Ring zeigt, wann du anfängst. Tippst du auf ein Feld oder eine Zeile, kommt von unten ein Fenster. Dort drehst du an den Rädern. Zum Schließen auf „Fertig“ tippen, daneben tippen oder das Fenster oben am Griff nach unten ziehen.
+
 1. Wähle, was und wie viel du backst, und **wann es fertig sein soll**. Blasse Tage und Uhrzeiten gehen nicht. Tippst du sie trotzdem an, nennt die App den nächsten Termin oder ein schnelleres Gebäck. Bei Pizza und Flammkuchen ist damit der fertige Teig gemeint, sonst das fertig gebackene Brot.
 2. Die App legt alle Handgriffe so, dass du nicht nachts, in der Schule oder unterwegs an den Teig musst. Passt es nicht anders, nutzt sie den Kühlschrank.
 3. Ist unklar, ob du da bist, fragt sie nach. Bei „Nein“ plant sie um. Unklar sind Schulnachmittage bis 18 Uhr und freie Tage von 10 bis 18 Uhr.
 4. Schulzeiten, Ferien, Schlaf und einzelne Termine stehen unter „Wann ich nicht kann“. Bundesweite Feiertage kennt die App.
 5. „Diesen Teig machen“ schwebt immer unten. Ist noch eine Frage offen, springt der Knopf zuerst dorthin. Danach übernimmt er den Plan nach **Mein Teig**. Dort steht immer der nächste Schritt mit den Mengen, und du hakst ab. Liegst du dabei mindestens 30 Minuten neben dem Plan, fragt die App nach und verschiebt auf Wunsch alle weiteren Schritte.
 
-Unter „Gehzeit“ kannst du Zeiten oder die Hefemenge auch selbst vorgeben. „Automatisch planen“ schaltet zurück. Raum- und Kühlschranktemperatur verändern die Hefemenge stark, miss also nach.
+Unter „Mehr einstellen“, „Gehzeit“ kannst du Zeiten oder die Hefemenge auch selbst vorgeben. „Automatisch planen“ schaltet zurück. Raum- und Kühlschranktemperatur verändern die Hefemenge stark, miss also nach.
 
 ## Papas Pizza und Papas Brot
 
-Beide Rezepte arbeiten mit einem Vorteig. Unter „Gehzeit“ stellst du **Vorteig** und **Hauptteig** getrennt ein. Die App passt dann an, wie viel Mehl, Wasser und Hefe in den Vorteig kommen, was für den Hauptteig übrig bleibt und wann du was tun musst.
+Beide Rezepte arbeiten mit einem Vorteig. Unter „Mehr einstellen“, „Gehzeit“ stellst du **Vorteig** und **Hauptteig** getrennt ein. Die App passt dann an, wie viel Mehl, Wasser und Hefe in den Vorteig kommen, was für den Hauptteig übrig bleibt und wann du was tun musst.
 
 Am liebsten plant die App 8 Stunden Vorteig und 12 Stunden Hauptteig, möglich sind jeweils 6 bis 12. Angaben wie „ein Haufen“ oder „etwas mehr als die Hälfte Wasser“ sind als 62 % Wasser und eine berechnete Vorteigmenge übersetzt. Beim Brot gelten 40 Minuten bei 220 °C für einen großen Laib mit 2300 g Teig.
 
 ## Backen
 
 Ofen, Temperatur und Teigmenge wählen, die App nennt die Backzeit, die Schritte und startet auf Wunsch einen Timer. Zum Ton muss die App offen bleiben.
-Voreingestellt sind ein **Pizzaofen bis 450 °C** und ein **Haushaltsofen bis 250 °C**. Unter „Meine Öfen anpassen“ kannst du Namen, Höchsttemperatur und Abweichung ändern oder Öfen hinzufügen.
+Voreingestellt sind ein **Pizzaofen bis 450 °C** und ein **Haushaltsofen bis 250 °C**. Unter „Meine Öfen“ kannst du Namen, Höchsttemperatur und Abweichung ändern oder Öfen hinzufügen.
 
 ## Erinnerungen
 
-Eine geschlossene Web-App kann sich nicht selbst melden. „In den Kalender eintragen“ legt deshalb jeden Schritt als Termin mit Alarm an. Änderst du den Plan danach, lösch die alten Termine.
+Eine geschlossene Web-App kann sich nicht selbst melden. „Lass dich erinnern“ unter „Mein Teig“ legt deshalb jeden Schritt als Termin mit Alarm an. Änderst du den Plan danach, lösch die alten Termine.
 
 Nach dem Backen (nicht beim Abbrechen) fragt die App kurz, wie der Teig war, und rechnet künftig 15 % mehr oder weniger Hefe.
 
