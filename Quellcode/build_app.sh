@@ -22,7 +22,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/ui"
 cp "$BUILD/Teigzeit" "$APP/Contents/MacOS/Teigzeit"
 cp Teigzeit.icns "$APP/Contents/Resources/"
-cp ui/index.html ui/style.css ui/teig.js ui/back.js ui/app.js "$APP/Contents/Resources/ui/"
+cp ui/index.html ui/style.css ui/teig.js ui/back.js ui/planer.js ui/app.js "$APP/Contents/Resources/ui/"
 mkdir -p "$OUT/Daten"
 
 cat > "$APP/Contents/Info.plist" <<PLIST

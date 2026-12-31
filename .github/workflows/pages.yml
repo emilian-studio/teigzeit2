@@ -12,6 +12,7 @@ jobs:
       - run: |
           cat Quellcode/ui/teig.js Quellcode/test/test.js > /tmp/a.js && node /tmp/a.js | tee /tmp/aus && grep -q '^alles ok$' /tmp/aus
           cat Quellcode/ui/teig.js Quellcode/ui/back.js Quellcode/test/test2.js > /tmp/b.js && node /tmp/b.js
+          cat Quellcode/ui/planer.js Quellcode/test/test3.js > /tmp/c.js && node /tmp/c.js
   web:
     needs: test
     if: ${{ !github.event.repository.private }}
