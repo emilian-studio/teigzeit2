@@ -40,6 +40,7 @@ const dauer = m => {
 const pro = () => z.stufe === 'pro';
 
 const REGLER = {
+  anzahl: [['anzahl', 'Wie viele?', 1, 20, 1]],
   temp: [['raum', 'Raumtemperatur', 16, 32, 0.5, grad], ['kuehl', 'Kühlschranktemperatur', 2, 12, 0.5, grad]],
   phasen: [['stock', 'Stockgare, ganzer Teig', 0.5, 30, 0.5, std], ['kalt', 'Kühlschrank', 0, 96, 0.5, v => v ? std(v) : 'nein'], ['stueck', 'Stückgare, geformt', 0.5, 24, 0.5, std]],
   zutat: [['wasser', 'Wasser', 50, 85, 1, v => v + ' %'], ['salz', 'Salz', 1, 3.5, 0.1, v => zahl(v, 1) + ' %'], ['oel', 'Olivenöl', 0, 8, 0.5, v => zahl(v, 1) + ' %'], ['vollkorn', 'Vollkorn vom Mehl', 0, 40, 1, v => v ? v + ' %' : 'keins']],
@@ -199,6 +200,7 @@ function hinweis(sel, text, knopf, tun, knopf2, tun2) {
 const druecken = (b, an) => b.setAttribute('aria-pressed', !!an);
 function setzeRegler(k, v, text, zu) {
   const i = $('#' + k), r = i.closest('.regler'); i.value = v; r.querySelector('output').textContent = text; r.querySelectorAll('input,button').forEach(x => x.disabled = zu);
+  { const e = $('#' + k); e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min || 1)); }
 }
 const hefeName = () => z.hefeart === 'frisch' ? 'Frischhefe' : 'Trockenhefe';
 
@@ -218,7 +220,9 @@ function zeigen() {
   document.documentElement.dataset.stufe = z.stufe;
   $$('[data-stufe]').filter(b => b.tagName === 'BUTTON').forEach(b => druecken(b, b.dataset.stufe === z.stufe));
   $$('.eingabe').forEach(f => { f.disabled = laeuft; f.hidden = laeuft; });
-  $('#f-art').textContent = A.n; $('#f-anzahl').textContent = `${z.anzahl} Stück`; $('#f-wann').textContent = `${gross(tag(z.ziel))}, ${uhr(z.ziel)}`;
+  $('[data-arten=teig]').hidden = laeuft; $$('[data-arten=teig] button').forEach(b => druecken(b, b.dataset.art === z.art));
+  $('#anzahl').max = Math.max({ papabrot: 6, brot: 6, focaccia: 6, broetchen: 30 }[z.art] || 20, z.anzahl); $('[for=anzahl] span').textContent = `Wie viele ${A.stk}?`; setzeRegler('anzahl', z.anzahl, z.anzahl);
+  $('#f-wann').textContent = `${gross(tag(z.ziel))}, ${uhr(z.ziel)}`;
   $$('[data-feld]').forEach(w => [...w.children].forEach(b => druecken(b, b.dataset.w === String(z[w.dataset.feld]))));
 
   // Kopf mit Ring: Anteile der Gehphasen, bei laufendem Teig der Fortschritt
@@ -235,7 +239,7 @@ function zeigen() {
     $('#leg').innerHTML = phasen.map(([h, c, n]) => `<span style="--c:${c}">${n} ${h % .5 ? std(h) : knapp(h) + ' h'}</span>`).join('');
     $('#unter').textContent = '';
   }
-  $('#s-zeit').textContent = z.auto ? 'automatisch' : fehler ? 'geht nicht auf' : p.vor ? `${std(p.vor)} + ${std(e)}` : std(e); $('#s-mehr').textContent = `${grad(z.raum)}, ${hefeName()}`; $('#s-rezept').textContent = fehler ? '' : `${gramm(rez.mehl)} Mehl, ${gramm(rez.hefe)} Hefe`;
+  $('#s-zeit').textContent = z.auto ? 'automatisch' : fehler ? 'geht nicht auf' : p.vor ? `${std(p.vor)} + ${std(e)}` : std(e); $('#s-mehr').textContent = `je ${zahl(z.gewicht)} g, ${grad(z.raum)}`; $('#s-rezept').textContent = fehler ? '' : `${gramm(rez.mehl)} Mehl, ${gramm(rez.hefe)} Hefe`;
 
   // Programme mit der jeweiligen Hefemenge
   $('#autobox').hidden = !!z.auto; $('#programme').hidden = zeit; $('#hefebox').hidden = !zeit;
@@ -269,7 +273,7 @@ function zeigen() {
     : stoert ? [`„${stoert.n}“ fällt ${tag(stoert.ms)} um ${uhr(stoert.ms)} Uhr ${GRUND[stoert.lage]}.`, ...(z.auto ? ['Andere Zeit vorschlagen', () => { z.ziel = frueheste() || z.ziel; neu(); }] : ['Automatisch planen', () => { z.auto = 1; neu(); }])]
     : prozent > 3 ? ['So kurz braucht der Teig sehr viel Hefe und schmeckt danach. Plane lieber mehr Zeit ein.']
     : akt.ende.alter > 45 ? ['So lange im Warmen hält kaum ein Mehl durch, der Teig wird klebrig. Kürzer gehen lassen oder den Kühlschrank nutzen.'] : []);
-  hinweis('#hinweis', ...hinw); hinweis('#w-hinweis', ...hinw); $('#w-start').hidden = !!hinw.length; $('#w-start').textContent = `Los geht es ${tag(los)} um ${uhr(los)} Uhr.`;
+  hinweis('#hinweis', ...hinw); hinweis('#w-hinweis', ...hinw); $('#w-start').hidden = !!hinw.length; $('#w-start').textContent = `Du fängst ${tag(los)} um ${uhr(los)} Uhr an.`;
   // Nachfragen, wenn unklar ist, ob jemand zu Hause ist
   const offenF = !laeuft && !planfehler && !fehler && !spaet && z.zeitenOk && liste.find(x => x.lage === 'frage' && !['ofen', 'back', 'raus'].includes(x.k));
   $('#frage').hidden = !offenF;
@@ -333,7 +337,7 @@ function chipKlappt(datum, zeit) {
 function zeigeWann() {
   const d = new Date(z.ziel), da = Planer.datum(d), t = uhr(z.ziel), zt = z.zeiten, kurzTag = i => i === 0 ? 'Heute' : i === 1 ? 'Morgen' : i === 2 ? 'Übermorgen' : null;
   $('#bt-wann').textContent = direkt(z.art) ? 'Wann soll der Teig fertig sein?' : `Wann ${z.anzahl > 1 ? 'sollen' : 'soll'} ${z.anzahl > 1 ? 'die ' + ARTEN[z.art].stk : { brot: 'das Brot', broetchen: 'das Brötchen', focaccia: 'die Focaccia' }[basis(z.art)]} fertig sein?`;
-  $('#uhrzeiten').innerHTML = ZEITEN.map(([v, n]) => { const nie = !z.lauf && !chipKlappt(da, v); return `<button data-uhr="${v}" aria-pressed="${v === t}"${nie ? ' class="nie"' : ''}>${n}<small>${nie ? 'geht nicht' : v}</small></button>`; }).join('');
+  $('#uhrzeiten').innerHTML = '<button data-uhr="frueh">So früh<small>es geht</small></button>' + ZEITEN.map(([v, n]) => { const nie = !z.lauf && !chipKlappt(da, v); return `<button data-uhr="${v}" aria-pressed="${v === t}"${nie ? ' class="nie"' : ''}>${n}<small>${nie ? 'geht nicht' : v}</small></button>`; }).join('');
   const s = zt.schule, reihe = s.tage.length === 5 && !s.tage.includes(0) && !s.tage.includes(6) ? 'Mo bis Fr' : s.tage.map(i => TAGE[i]).join(', '), schule = s.an && s.tage.length ? `Schule ${reihe} ${s.von} bis ${s.bis}` : 'keine Schule';
   $('#s-zeiten').textContent = zt.weg.length ? `${zt.weg.length}× unterwegs` : s.an ? `Schule bis ${s.bis}` : 'ohne Schule';
   $('#zeitfrage').hidden = !!z.zeitenOk || !!z.lauf; $('#zeitfrage small').textContent = `${schule}. Nachts von ${zt.schlaf.von} bis ${zt.schlaf.bis}, an freien Tagen bis ${zt.schlaf.frei}.`;
@@ -342,7 +346,7 @@ function zeigeWann() {
   $('#wegliste').innerHTML = zt.weg.map((w, i) => `<li><span>${tag(w.von)}, ${uhr(w.von)} bis ${tag(w.von) === tag(w.bis) ? '' : tag(w.bis) + ', '}${uhr(w.bis)}</span><button data-weg="${i}" aria-label="Eintrag löschen">Löschen</button></li>`).join('');
 }
 const setzeZiel = (datum, zeit) => { const v = +new Date(`${datum}T${zeit}`); if (v) { z.ziel = v; neu(false); } };
-$('#uhrzeiten').onclick = ev => { const b = ev.target.closest('button'); if (b) setzeZiel(Planer.datum(new Date(z.ziel)), b.dataset.uhr); };
+$('#uhrzeiten').onclick = ev => { const b = ev.target.closest('button'); if (b?.dataset.uhr === 'frueh') soFrueh(); else if (b) setzeZiel(Planer.datum(new Date(z.ziel)), b.dataset.uhr); };
 $('#z-passt').onclick = () => { z.zeitenOk = 1; neu(false); };
 $('#z-aendern').onclick = () => { z.zeitenOk = 1; neu(false); blatt('zeiten'); };
 $$('[data-zeit]').forEach(i => i.onchange = () => { const [a, b] = i.dataset.zeit.split('.'); if (!i.value && a !== 'ferien') return zeigeWann(); if (b) z.zeiten[a][b] = i.value; else z.zeiten[a] = i.value; z.zeitenOk = 1; neu(); });
@@ -355,7 +359,7 @@ $('#wegliste').onclick = ev => { const i = ev.target.dataset.weg; if (i != null)
 
 function zeigeBacken() {
   const b = backen(z.bart, z.bgew), A = ARTEN[z.bart], r = REGLER.grad[0]; z.ofen = b.o.id;
-  $('#bf-art').textContent = A.n; $('#bf-gewicht').textContent = `${zahl(z.bgew)} g`; $('#bf-ofen').textContent = b.o.name; $('#bf-grad').textContent = grad(b.grad); $('#s-oefen').textContent = z.oefen.length;
+  $$('[data-arten=backen] button').forEach(b => druecken(b, b.dataset.art === z.bart)); $('#bf-gewicht').textContent = `${zahl(z.bgew)} g`; $('#bf-ofen').textContent = b.o.name; $('#bf-grad').textContent = grad(b.grad); $('#s-oefen').textContent = z.oefen.length;
   $('#b-unter').textContent = `${A.eins} mit ${zahl(z.bgew)} g Teig bei ${grad(b.grad)}, ${b.o.name}. Je nach Ofen zwischen ${dauer(b.von)} und ${dauer(b.bis)}.`;
   const brotig = !b.belegt;
   hinweis('#b-hinweis', b.o.typ === 'pizza' && brotig ? `Bei voller Hitze verbrennt ${A.n} außen, bevor es innen gar ist. Lass den Pizzaofen auf ${grad(b.grad)} abkühlen, miss den Stein und mach die Flamme klein oder aus.` : b.o.max < b.r.min ? `${b.o.name} erreicht die nötigen ${grad(b.r.min)} nicht.` : '');
@@ -471,11 +475,18 @@ function setze(k, v) {
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('.pm'); if (!b || b.disabled) return; const k = b.dataset.k, s = grenzen(k)[2]; if (k in z || k === 'grad' || k === 'haupt') setze(k, (Math.round(wert(k) / s) + +b.dataset.d) * s); });
 $$('.regler input').forEach(i => {
+  // Wer nur über den Schieber scrollt, soll nichts verstellen: Der Browser bricht dann ab und der alte Wert kommt zurück
+  let vorher; i.onpointerdown = () => { vorher = [wert(i.id), z.auto]; };
+  i.onpointercancel = () => { if (!vorher || wert(i.id) === vorher[0]) return; setze(i.id, vorher[0]); if (vorher[1] !== z.auto) { z.auto = vorher[1]; neu(); } };
   i.oninput = () => { const s = grenzen(i.id)[2]; setze(i.id, Math.round(i.value / s) * s); };
   if (i.step === 'any') i.onkeydown = ev => { const d = { ArrowRight: .5, ArrowUp: .5, ArrowLeft: -.5, ArrowDown: -.5 }[ev.key]; if (d) { ev.preventDefault(); setze(i.id, z[i.id] + d); } };
 });
 for (const k of ['gewicht', 'bgew']) { const i = $('#' + k); i.onchange = () => { const v = Math.round(parseFloat(i.value)); setze(k, v > 0 ? v : z[k]); i.value = z[k]; }; }
 function nimmBack(k) { z.bart = k; if (z.oefen.some(o => o.id === ARTEN[k].ofen)) z.ofen = ARTEN[k].ofen; z.bgew = k === z.art ? z.gewicht : z.je[k]?.gewicht ?? ARTEN[k].g.gewicht; zeigen(); sichern(); }
+$$('[data-arten]').forEach(d => {
+  d.innerHTML = Object.entries(ARTEN).map(([k, a]) => `<button data-art="${k}">${a.n}</button>`).join('');
+  d.onclick = ev => { const k = ev.target.dataset.art; if (k) d.dataset.arten === 'backen' ? nimmBack(k) : k !== z.art && nimmArt(k); };
+});
 function nimmArt(k) {
   z.je[z.art] = Object.fromEntries(JE.map(f => [f, z[f]])); Object.assign(z, OHNE, ARTEN[k].g, z.je[k]); z.art = z.bart = k; z.bgew = z.gewicht; if (z.oefen.some(o => o.id === ARTEN[k].ofen)) z.ofen = ARTEN[k].ofen; machbar(); neu(false);
 }
@@ -491,7 +502,7 @@ $('#hefeschnell').innerHTML = [0.1, 0.3, 0.5, 1, 2].map(g => `<button type="butt
 $('#hefeschnell').onclick = ev => { const g = +ev.target.dataset.g; if (g) { z.hefeG = g; neu(); } };
 $('#hefeG').oninput = ev => { const v = parseFloat(ev.target.value); if (v > 0 && v <= 100) { z.hefeG = v; neu(); } };
 $('#autobox button').onclick = () => { z.auto = 1; neu(); };
-$('#frueh').onclick = () => { z.auto = 1; z.ziel = Date.now() + 36e5; const t = frueheste(); if (t) z.ziel = t; neu(); };
+function soFrueh() { z.auto = 1; z.ziel = Date.now() + 36e5; const t = frueheste(); if (t) z.ziel = t; neu(); }
 $('#ofenwahl').onclick = ev => { const b = ev.target.closest('button'); if (b) { z.ofen = b.dataset.id; zeigen(); sichern(); } };
 $('#unterlage').onclick = ev => { const u = ev.target.dataset.u; if (u) { z.unter[backen(z.bart, z.bgew).key] = u; zeigen(); sichern(); } };
 $$('[data-back]').forEach(w => w.onclick = ev => { if (ev.target.dataset.w) { z[w.dataset.back] = +ev.target.dataset.w; zeigen(); sichern(); } });
@@ -581,15 +592,12 @@ $$('.griff').forEach(g => {
 const ZH = 36, zweist = v => String(v).padStart(2, '0');
 const zielTeil = f => { const d = new Date(z.ziel); f(d); d.setSeconds(0, 0); z.ziel = +d; neu(false); };
 const tagePlus = i => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); return d; };
-const gebaeck = Object.keys(ARTEN).map(k => [k, ARTEN[k].n]);
+const MONAT = ['Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
 // liste: [Wert, Text, blass]; ist: gewählter Platz; setze: neuer Wert
 const RAEDER = {
-  art: { liste: () => gebaeck, ist: () => gebaeck.findIndex(x => x[0] === z.art), setze: nimmArt },
-  bart: { liste: () => gebaeck, ist: () => gebaeck.findIndex(x => x[0] === z.bart), setze: nimmBack },
-  anzahl: { liste: () => Array.from({ length: 30 }, (_, i) => [i + 1, i + 1]), ist: () => z.anzahl - 1, setze: v => { z.anzahl = v; neu(); } },
-  tag: { liste: () => Array.from({ length: 14 }, (_, i) => { const d = tagePlus(i), k = Planer.datum(d); return [i, i < 3 ? ['Heute', 'Morgen', 'Übermorgen'][i] : `${TAGE[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}.`, !z.lauf && !ZEITEN.some(([v]) => chipKlappt(k, v))]; }),
+  tag: { liste: () => Array.from({ length: 14 }, (_, i) => { const d = tagePlus(i), k = Planer.datum(d); return [i, i < 3 ? ['Heute', 'Morgen', 'Übermorgen'][i] : `${TAGE[d.getDay()]}, ${d.getDate()}. ${MONAT[d.getMonth()]}`, !z.lauf && !ZEITEN.some(([v]) => chipKlappt(k, v))]; }),
     ist: () => Math.round((new Date(z.ziel).setHours(12, 0, 0, 0) - tagePlus(0)) / 24 / H), setze: i => zielTeil(d => { const t = tagePlus(i); d.setFullYear(t.getFullYear(), t.getMonth(), t.getDate()); }) },
-  stunde: { liste: () => Array.from({ length: 24 }, (_, i) => [i, zweist(i)]), ist: () => new Date(z.ziel).getHours(), setze: v => zielTeil(d => d.setHours(v)) },
+  stunde: { liste: () => { const k = Planer.datum(new Date(z.ziel)); return Array.from({ length: 24 }, (_, i) => [i, zweist(i), !z.lauf && !chipKlappt(k, zweist(i) + ':00') && !chipKlappt(k, zweist(i) + ':30')]); }, ist: () => new Date(z.ziel).getHours(), setze: v => zielTeil(d => d.setHours(v)) },
   minute: { liste: () => Array.from({ length: 12 }, (_, i) => [i * 5, zweist(i * 5)]), ist: () => Math.floor(new Date(z.ziel).getMinutes() / 5), setze: v => zielTeil(d => d.setMinutes(v)) }
 };
 // Gedreht wird nur der Text im Inneren: Transformationen auf den Zeilen selbst verschieben die Einrastpunkte

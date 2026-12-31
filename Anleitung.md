@@ -4,7 +4,7 @@ Oben rechts schaltest du zwischen **Einfach** und **Pro** um. „Einfach“ komm
 
 ## Planen
 
-Der Ring zeigt, wann du anfängst. Tippst du auf ein Feld oder eine Zeile, kommt von unten ein Fenster. Dort drehst du an den Rädern. Zum Schließen auf „Fertig“ tippen, daneben tippen oder das Fenster oben am Griff nach unten ziehen.
+Oben tippst du an, was du backen willst. Mit dem Schieber stellst du ein, wie viele es werden. Der Ring zeigt, wann du anfängst. Tippst du auf „Fertig“ oder eine andere Zeile, kommt von unten ein Fenster. Zeiten, die nicht gehen, sind dort blass. Dort drehst du an den Rädern. Zum Schließen auf „Fertig“ tippen, daneben tippen oder das Fenster oben am Griff nach unten ziehen.
 
 1. Wähle, was und wie viel du backst, und **wann es fertig sein soll**. Blasse Tage und Uhrzeiten gehen nicht. Tippst du sie trotzdem an, nennt die App den nächsten Termin oder ein schnelleres Gebäck. Bei Pizza und Flammkuchen ist damit der fertige Teig gemeint, sonst das fertig gebackene Brot.
 2. Die App legt alle Handgriffe so, dass du nicht nachts, in der Schule oder unterwegs an den Teig musst. Passt es nicht anders, nutzt sie den Kühlschrank.
