@@ -25,5 +25,13 @@
   }
   ok('Brot: zu viel Hefe erkannt', T.stockFuer({ ...g, stock: 2, kalt: 20, stueck: 2 }, 40).fehler === 'viel');
   ok('Brot: zu wenig Hefe erkannt', T.stockFuer({ ...g, stock: 2, kalt: 0, stueck: 2 }, 0.005).fehler === 'wenig');
+  // Rezepte mit Vorteig: 6 bis 12 h Vorteig, 6 bis 12 h Hauptteig bei Zimmertemperatur
+  const pz = { ...g, anzahl: 6, gewicht: 240, wasser: 62, salz: 1.4, oel: 2 };
+  const vt = (vor, haupt, m = {}) => { const p = { ...pz, vor, kalt: 0, stueck: 3, stock: haupt - 3, ...m }, v = T.verlauf(p), b = T.hefeFuer(v[v.length - 1].eff, p.salz), x = T.vorteig(p, b); return { ...x, b, p, gramm: T.rezept(p, x.gesamt).hefe, mehl: T.rezept(p, x.gesamt).mehl }; };
+  for (const [a, b] of [[6, 6], [6, 12], [8, 8], [8, 12], [12, 6], [12, 12]]) { const x = vt(a, b); ok(`Vorteig ${a} h + Teig ${b} h`, x.anteil >= .1 && x.anteil <= .4 && x.gramm > .1 && x.gramm < 5 && Math.abs(3 * x.hefe + x.extra - x.b) < 1e-9, `${(x.anteil * x.mehl).toFixed(0)} g Mehl, Hefe ${x.gramm.toFixed(2)} g, davon im Hauptteig ${(x.extra * x.mehl / 100).toFixed(2)} g`); }
+  ok('Vorteig: länger braucht weniger Hefe', vt(12, 12).gramm < vt(8, 12).gramm && vt(8, 12).gramm < vt(8, 8).gramm);
+  ok('Vorteig: wärmer braucht weniger Hefe', vt(8, 12, { raum: 25 }).gramm < vt(8, 12).gramm);
+  const vx = vt(8, 12); ok('Vorteig: Umkehrung trifft 9 h', Math.abs(T.vorteigFuer(vx.p, vx.gramm).stunden - 9) < .1, T.vorteigFuer(vx.p, vx.gramm).stunden);
+  ok('Vorteig: zu viel Hefe erkannt', T.vorteigFuer(vx.p, 60).fehler === 'viel');
   out.push(bad ? bad + ' Fehler' : 'alles ok'); console.log(out.join('\n')); if (bad) process.exitCode = 1;
 })();

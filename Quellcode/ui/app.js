@@ -4,7 +4,12 @@ const nativ = window.webkit?.messageHandlers?.teig;   // Mac-App, sonst Browser
 
 // ---------- Gebäck ----------
 // g: Startwerte. prog: [Name, erstes Gehen, Kühlschrank, zweites Gehen] in Stunden
+// prog mit fünftem Wert: Stunden für den Vorteig. basis: welches Backzeit-Modell gilt. eich: erprobte Backzeit aus dem Rezept
 const ARTEN = {
+  papapizza: { n: 'Papas Pizza', stk: 'Pizzen', eins: 'Pizza', form: 'Kugeln formen', basis: 'pizza', ofen: 'pizza', grad: 400, g: { anzahl: 6, gewicht: 240, wasser: 62, salz: 1.4, oel: 2, stock: 9, kalt: 0, stueck: 3, vor: 8 }, gew: [160, 400, 5],
+    prog: [['12 Stunden', 3, 0, 3, 6], ['16 Stunden', 5, 0, 3, 8], ['20 Stunden', 9, 0, 3, 8], ['24 Stunden', 9, 0, 3, 12]] },
+  papabrot: { n: 'Papas Brot', stk: 'Brote', eins: 'Brot', form: 'Laib formen', basis: 'brot', ofen: 'haus', grad: 220, eich: { min: 40, gewicht: 1150, grad: 220 }, g: { anzahl: 2, gewicht: 1150, wasser: 62, salz: 1.3, oel: 1.5, stock: 10.5, kalt: 0, stueck: 1.5, vor: 8, vollkorn: 8 }, gew: [300, 2500, 50],
+    prog: [['12 Stunden', 4.5, 0, 1.5, 6], ['16 Stunden', 6.5, 0, 1.5, 8], ['20 Stunden', 10.5, 0, 1.5, 8], ['24 Stunden', 10.5, 0, 1.5, 12]] },
   pizza: { n: 'Pizza', stk: 'Pizzen', eins: 'Pizza', form: 'Kugeln formen', g: { anzahl: 4, gewicht: 250, wasser: 64, salz: 2.8, oel: 0, stock: 1, kalt: 43, stueck: 4 }, gew: [160, 400, 5],
     prog: [['4 Stunden', 2, 0, 2], ['8 Stunden', 2, 0, 6], ['24 Stunden', 18, 0, 6], ['24 Stunden', 1, 19, 4], ['48 Stunden', 1, 43, 4], ['72 Stunden', 1, 67, 4]] },
   brot: { n: 'Brot', stk: 'Brote', eins: 'Brot', form: 'Laib formen', g: { anzahl: 1, gewicht: 900, wasser: 70, salz: 2, oel: 0, stock: 10.5, kalt: 0, stueck: 1.5 }, gew: [300, 2000, 50],
@@ -16,7 +21,8 @@ const ARTEN = {
   focaccia: { n: 'Focaccia', stk: 'Bleche', eins: 'Focaccia', form: 'Aufs Blech geben', g: { anzahl: 1, gewicht: 800, wasser: 75, salz: 2.2, oel: 4, stock: 1.5, kalt: 19.5, stueck: 3 }, gew: [400, 1500, 50],
     prog: [['6 Stunden', 4, 0, 2], ['24 Stunden', 1.5, 19.5, 3], ['48 Stunden', 1.5, 43.5, 3]] }
 };
-const JE = ['anzahl', 'gewicht', 'wasser', 'salz', 'oel', 'stock', 'kalt', 'stueck'];
+const JE = ['anzahl', 'gewicht', 'wasser', 'salz', 'oel', 'stock', 'kalt', 'stueck', 'vor', 'vollkorn'], OHNE = { vor: 0, vollkorn: 0 };
+const basis = art => ARTEN[art].basis || art;
 
 // ---------- Texte ----------
 const std = v => { const m = Math.round(v * 60), h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; };
@@ -35,7 +41,8 @@ const pro = () => z.stufe === 'pro';
 const REGLER = {
   temp: [['raum', 'Raumtemperatur', 16, 32, 0.5, grad], ['kuehl', 'Kühlschranktemperatur', 2, 12, 0.5, grad]],
   phasen: [['stock', 'Stockgare, ganzer Teig', 0.5, 30, 0.5, std], ['kalt', 'Kühlschrank', 0, 96, 0.5, v => v ? std(v) : 'nein'], ['stueck', 'Stückgare, geformt', 0.5, 24, 0.5, std]],
-  zutat: [['wasser', 'Wasser', 50, 85, 1, v => v + ' %'], ['salz', 'Salz', 1.5, 3.5, 0.1, v => zahl(v, 1) + ' %'], ['oel', 'Olivenöl', 0, 8, 0.5, v => zahl(v, 1) + ' %']],
+  zutat: [['wasser', 'Wasser', 50, 85, 1, v => v + ' %'], ['salz', 'Salz', 1, 3.5, 0.1, v => zahl(v, 1) + ' %'], ['oel', 'Olivenöl', 0, 8, 0.5, v => zahl(v, 1) + ' %'], ['vollkorn', 'Vollkorn vom Mehl', 0, 40, 1, v => v ? v + ' %' : 'keins']],
+  zwei: [['vor', 'Vorteig', 4, 16, 0.5, std], ['haupt', 'Hauptteig', 5, 16, 0.5, std]],
   kneten: [['teig', 'Teig nach dem Kneten', 18, 28, 0.5, grad]],
   grad: [['grad', 'Temperatur', 180, 500, 5, grad]]
 };
@@ -43,8 +50,8 @@ const TEIGREGLER = ['temp', 'phasen', 'zutat', 'kneten'].flatMap(k => REGLER[k])
 
 // ---------- Zustand ----------
 let z = {
-  stufe: 'einfach', art: 'pizza', je: {}, ...ARTEN.pizza.g, raum: 21, kuehl: 5, teig: 24, maschine: 0, hefeart: 'frisch', modus: 'hefe', hefeG: 1, essen: 0, lauf: 0, korr: 1, vorschlag: 0,
-  bart: 'pizza', bgew: 250, ofen: 'pizza', grade: {}, unter: {}, belag: 1, braun: 1, umluft: 0, timer: { ende: 0, dauer: 0, wechsel: 0, text: '' },
+  stufe: 'einfach', art: 'papapizza', je: {}, ...OHNE, ...ARTEN.papapizza.g, raum: 21, kuehl: 5, teig: 24, maschine: 0, hefeart: 'frisch', modus: 'hefe', hefeG: 1, essen: 0, lauf: 0, korr: 1, vorschlag: 0,
+  bart: 'papapizza', bgew: 240, ofen: 'pizza', grade: {}, unter: {}, belag: 1, braun: 1, umluft: 0, timer: { ende: 0, dauer: 0, wechsel: 0, text: '' },
   oefen: [{ id: 'pizza', name: 'Pizzaofen', max: 450, typ: 'pizza', korr: 0 }, { id: 'haus', name: 'Haushaltsofen', max: 250, typ: 'haus', korr: 0 }], buch: []
 };
 try {
@@ -63,6 +70,7 @@ function sichern() {
 
 // ---------- Zeiten ----------
 const gesamt = p => p.stock + p.kalt + p.stueck;
+const vorlauf = p => KNETEN + (p.vor || 0);   // vom ersten Handgriff bis zum fertig gekneteten Teig
 const planStart = p => p.essen - gesamt(p) * H;
 const uhr = ms => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 const tag = ms => { const a = new Date(ms).setHours(12, 0, 0, 0), b = new Date().setHours(12, 0, 0, 0), d = Math.round((a - b) / 24 / H); return d === 0 ? 'heute' : d === 1 ? 'morgen' : new Date(ms).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }); };
@@ -75,22 +83,24 @@ function machbar() {
   const d = new Date(z.essen || new Date().setHours(19, 0, 0, 0)), n = new Date();
   d.setFullYear(n.getFullYear(), n.getMonth(), n.getDate());
   const g = gesamt(rechnen().p);
-  while (d - n < (g + KNETEN) * H) d.setDate(d.getDate() + 1);
+  while (d - n < (g + vorlauf(z)) * H) d.setDate(d.getDate() + 1);
   z.essen = +d;
 }
 
 // ---------- Backen ----------
 const ofen = () => z.oefen.find(o => o.id === z.ofen) || z.oefen[0];
 function backen(art, gewicht, o = ofen(), g) {
-  const key = o.id + '-' + art, r = Back.bereich(art, o.max), wahl = Back.unterlagen(art, o.typ);
-  g = Math.max(r.min, Math.min(r.max, g ?? z.grade[key] ?? r.tipp));
+  const A = ARTEN[art], key = o.id + '-' + art; art = basis(art);
+  const r = Back.bereich(art, o.max), wahl = Back.unterlagen(art, o.typ), eich = A.eich ? A.eich.min / Back.backzeit({ art, ...A.eich, unter: 'blech' }).min : 1;
+  g = Math.max(r.min, Math.min(r.max, g ?? z.grade[key] ?? (A.grad && o.id === A.ofen ? A.grad : r.tipp)));
   const unter = wahl.includes(z.unter[key]) ? z.unter[key] : wahl[0], belegt = art === 'pizza' || art === 'flammkuchen';
   const umluft = o.typ === 'haus' && unter !== 'topf' ? z.umluft : 0;
-  return { o, art, gewicht, key, r, wahl, unter, grad: g, umluft, belegt, ...Back.backzeit({ art, gewicht, grad: g, unter, umluft, korr: o.korr, belag: belegt ? z.belag : 1, braun: z.braun }), vor: Back.vorheizen(o.typ, unter, g) };
+  const zeit = Back.backzeit({ art, gewicht, grad: g, unter, umluft, korr: o.korr, belag: belegt ? z.belag : 1, braun: z.braun });
+  return { o, art, gewicht, key, r, wahl, unter, grad: g, umluft, belegt, eich, T: zeit.T, min: zeit.min * eich, von: zeit.von * eich, bis: zeit.bis * eich, vor: Back.vorheizen(o.typ, unter, g) };
 }
 const UNAME = { stein: 'Stein', stahl: 'Stahl', blech: 'Blech', topf: 'Topf' };
 function backSchritte(b) {
-  const auf = { stein: 'auf den heißen Stein', stahl: 'auf den heißen Stahl', blech: 'auf dem Blech', topf: 'in den heißen Topf' }[b.unter], d = dauer(b.min);
+  const auf = { stein: 'auf den heißen Stein', stahl: 'auf den heißen Stahl', blech: b.art === 'brot' ? 'auf das Blech' : b.art === 'broetchen' ? 'auf dem Blech' : 'auf dem Blech in den Ofen', topf: 'in den heißen Topf' }[b.unter], d = dauer(b.min);
   const s = [`${esc(b.o.name)} ${b.vor} Minuten auf ${grad(b.grad)} vorheizen${b.unter === 'blech' ? '' : `, ${UNAME[b.unter]} mit aufheizen`}.`];
   if (b.art === 'pizza' || b.art === 'flammkuchen') {
     s.push(b.art === 'pizza' ? `Pizza belegen und ${auf} schieben.` : `Teig sehr dünn ausrollen, dünn belegen und ${auf} schieben.`);
@@ -98,7 +108,7 @@ function backSchritte(b) {
     s.push(`Nach ${dauer(b.von)} das erste Mal schauen, fertig nach etwa ${d}.`);
   } else if (b.art === 'brot') {
     s.push(`Laib einschneiden und ${auf} geben.`);
-    s.push(b.unter === 'topf' ? `${dauer(b.min * .6)} mit Deckel backen, dann Deckel abnehmen und ${dauer(b.min * .4)} offen fertig backen.` : `Die ersten 10 Minuten mit Dampf backen: eine Tasse heißes Wasser in eine Schale im Ofen gießen. Danach Dampf ablassen.`);
+    s.push(b.unter === 'topf' ? `${dauer(b.min * .6)} mit Deckel backen, dann Deckel abnehmen und ${dauer(b.min * .4)} offen fertig backen.` : `Die ersten 10 Minuten mit Dampf backen: ein halbes Glas Wasser in eine heiße Schale im Ofen gießen. Danach Dampf ablassen.`);
     s.push(`Fertig nach etwa ${d}. Klopf unten auf das Brot: Es soll hohl klingen.`, 'Mindestens eine Stunde auf einem Gitter auskühlen lassen.');
   } else if (b.art === 'broetchen') s.push(`Einschneiden, mit Wasser besprühen und ${auf} backen.`, `Fertig nach etwa ${d}, wenn sie goldbraun sind.`);
   else s.push('Mit Öl beträufeln und mit den Fingern Dellen eindrücken.', `Fertig nach etwa ${d}, wenn Rand und Boden goldbraun sind.`);
@@ -107,30 +117,36 @@ function backSchritte(b) {
 }
 
 // ---------- Teig rechnen ----------
-const loest = art => art === 'pizza' || art === 'flammkuchen' ? 'stueck' : 'stock';   // Phase, die sich bei „Hefe vorgeben“ anpasst
+const loest = art => basis(art) === 'pizza' || art === 'flammkuchen' ? 'stueck' : 'stock';   // Phase, die sich bei „Hefe vorgeben“ anpasst
 function rechnen(q = z) {
   let p = { ...q }, prozent, fehler; let feld = loest(q.art);
-  if (q.modus === 'zeit') {
+  if (q.vor) feld = 'stock';
+  if (q.modus === 'zeit' && q.vor) {
+    const r = Teig.vorteigFuer(q, q.hefeG, z.korr); if (r.fehler) fehler = r.fehler; else p.stock = Math.max(.5, Math.round(r.stunden * 12) / 12);
+  } else if (q.modus === 'zeit') {
     let r = Teig[feld + 'Fuer'](q, q.hefeG / z.korr);
     // Mehr als 8 Stunden als Kugel laufen breit, dann lieber den ganzen Teig länger gehen lassen
     if (feld === 'stueck' && (r.stunden > 8 || r.fehler === 'wenig')) { const s = Teig.stockFuer({ ...q, stueck: Math.min(8, q.stueck) }, q.hefeG / z.korr); if (!s.fehler) { r = s; feld = 'stock'; p.stueck = Math.min(8, q.stueck); } }
     if (r.fehler) fehler = r.fehler; else { p[feld] = Math.max(1 / 12, Math.round(r.stunden * 12) / 12); prozent = r.prozent * z.korr; }
   }
   const e = gesamt(p), pts = Teig.verlauf(p, Math.max(6, e * 0.4)), ende = Teig.bei(pts, e);
+  let vt = null;
+  if (p.vor && !fehler) { vt = Teig.vorteig(p, Teig.hefeFuer(ende.eff, p.salz) * z.korr); prozent = vt.gesamt; }
   if (prozent == null) prozent = fehler ? q.hefeG / Teig.FAKTOR[q.hefeart] / Teig.rezept(q, 0).mehl * 100 : Teig.hefeFuer(ende.eff, p.salz) * z.korr;
-  return { p, e, pts, ende, prozent, fehler, feld, start: planStart(p), fenster: Teig.fenster(pts, ende.eff), rez: Teig.rezept(p, prozent), wt: Teig.wasserTemp(p) };
+  return { p, e, vt, lang: e + p.vor, pts, ende, prozent, fehler, feld, start: planStart(p), fenster: Teig.fenster(pts, ende.eff), rez: Teig.rezept(p, prozent), wt: Teig.wasserTemp(p) };
 }
 let akt;
 
 function schritte(p, start, wt, bk = backen(p.art, p.gewicht)) {
-  const e = gesamt(p), viele = p.anzahl > 1, laib = p.art === 'brot' || p.art === 'focaccia', w = (a, b) => pro() ? a : b;
-  const s = [[-KNETEN, 'Teig kneten', `Nimm Wasser mit etwa ${zahl(wt)} °C. Alles 10 bis 15 Minuten glatt kneten.${pro() ? ` Der Teig soll danach etwa ${grad(p.teig)} haben.` : ''}`],
-    [0, w('Stockgare beginnt', 'Teig gehen lassen'), 'Schüssel abdecken und bei Raumtemperatur stehen lassen.' + (p.art === 'brot' && p.stock > 1.5 ? ' In der ersten Stunde ein- bis zweimal von allen Seiten zur Mitte falten.' : '')]];
+  const e = gesamt(p), viele = p.anzahl > 1, art = basis(p.art), laib = art === 'brot' || art === 'focaccia', w = (a, b) => pro() ? a : b;
+  const s = [...(p.vor ? [[-vorlauf(p), 'Vorteig mischen', 'Mehl, Wasser und die ganze Hefe für den Vorteig verrühren, bis kein trockenes Mehl mehr da ist. Abdecken und bei Zimmertemperatur stehen lassen. Fertig ist er, wenn er viele Blasen hat und in der Mitte gerade leicht einsinkt.']] : []),
+    [-KNETEN, p.vor ? 'Hauptteig kneten' : 'Teig kneten', `${p.vor ? 'Alle restlichen Zutaten zum Vorteig geben. ' : ''}Nimm Wasser mit etwa ${zahl(wt)} °C. Alles 10 bis 15 Minuten glatt kneten.${pro() ? ` Der Teig soll danach etwa ${grad(p.teig)} haben.` : ''}`],
+    [0, w('Stockgare beginnt', 'Teig gehen lassen'), 'Schüssel abdecken und bei Raumtemperatur stehen lassen.' + (art === 'brot' && p.stock > 1.5 ? ' In der ersten Stunde ein- bis zweimal von allen Seiten zur Mitte falten.' : '')]];
   if (p.kalt) s.push([p.stock, 'In den Kühlschrank', 'Luftdicht abdecken. Der Teig kühlt nur langsam ab und geht anfangs weiter.']);
-  s.push([p.stock + p.kalt, ARTEN[p.art].form, (p.kalt ? 'Aus dem Kühlschrank holen. ' : '') + (p.art === 'focaccia' ? 'Teig auf ein geöltes Blech geben und sanft auseinanderziehen.' : viele ? 'Teig teilen und jedes Stück straff rund formen.' : 'Teig straff in Form bringen.') + ' Abdecken und weitergehen lassen.']);
+  s.push([p.stock + p.kalt, ARTEN[p.art].form, (p.kalt ? 'Aus dem Kühlschrank holen. ' : '') + (art === 'focaccia' ? 'Teig auf ein geöltes Blech geben und sanft auseinanderziehen.' : viele ? 'Teig teilen und jedes Stück straff rund formen.' : 'Teig straff in Form bringen.') + ' Abdecken und weitergehen lassen.']);
   if (p.stueck * 60 > bk.vor) s.push([e - bk.vor / 60, 'Ofen vorheizen', `${bk.o.name} auf ${grad(bk.grad)}${bk.unter === 'blech' ? '' : `, ${UNAME[bk.unter]} mit aufheizen`}.`]);
-  s.push([e, 'Backen', `Etwa ${dauer(bk.min)} bei ${grad(bk.grad)}${viele && !laib && p.art !== 'broetchen' ? ' je Stück' : ''}. Vorher Fingerprobe: Drück den Teig leicht ein. Kommt die Delle langsam zurück, ist er so weit. Springt sie sofort zurück, noch warten.`]);
-  if (p.art === 'brot') s.push([e + bk.min / 60, 'Brot aus dem Ofen', 'Auf einem Gitter mindestens eine Stunde auskühlen lassen, erst dann anschneiden.']);
+  s.push([e, 'Backen', `Etwa ${dauer(bk.min)} bei ${grad(bk.grad)}${viele && !laib && art !== 'broetchen' ? ' je Stück' : ''}. Vorher Fingerprobe: Drück den Teig leicht ein. Kommt die Delle langsam zurück, ist er so weit. Springt sie sofort zurück, noch warten.`]);
+  if (art === 'brot') s.push([e + bk.min / 60, 'Brot aus dem Ofen', 'Auf einem Gitter mindestens eine Stunde auskühlen lassen, erst dann anschneiden.']);
   return s.map(([t, n, x]) => ({ t, ms: start + t * H, n, x }));
 }
 const nachtSchritte = (p, bk) => schritte(p, planStart(p), 20, bk).filter(s => nachts(s.ms));
@@ -141,7 +157,7 @@ function tagsueber(p, bk = backen(p.art, p.gewicht)) {
   for (let a = -spiel; a <= spiel; a += 0.5) for (let b = -2; b <= 6; b += 0.5) {
     const q = { ...p, [feld]: Math.round((p[feld] + a) * 2) / 2, stueck: p.stueck + b };
     if (q[feld] < (p.kalt ? 6 : 1) || q.stueck < mind || q[feld] > (p.kalt ? 96 : 30) || q.stueck > 24) continue;
-    if (planStart(q) - KNETEN * H < Date.now() || nachtSchritte(q, bk).length) continue;
+    if (planStart(q) - vorlauf(q) * H < Date.now() || nachtSchritte(q, bk).length) continue;
     const kosten = Math.abs(a) + 2 * Math.abs(b);
     if (!best || kosten < best.kosten) best = { kosten, q };
   }
@@ -171,7 +187,7 @@ function ring(sel, teile, stand, mitte) {
 }
 
 function zeigen() {
-  akt = rechnen(); const { p, e, fehler, rez, start, fenster, prozent } = akt, laeuft = !!z.lauf, A = ARTEN[z.art], bk = backen(z.art, z.gewicht), jetzt = Date.now();
+  akt = rechnen(); const { p, e, vt, lang, fehler, rez, start, fenster, prozent } = akt, laeuft = !!z.lauf, A = ARTEN[z.art], bk = backen(z.art, z.gewicht), jetzt = Date.now();
   document.documentElement.dataset.stufe = z.stufe;
   $$('[data-stufe]').filter(b => b.tagName === 'BUTTON').forEach(b => druecken(b, b.dataset.stufe === z.stufe));
   $$('.eingabe').forEach(f => f.disabled = laeuft);
@@ -179,33 +195,34 @@ function zeigen() {
   $$('[data-feld]').forEach(w => [...w.children].forEach(b => druecken(b, b.dataset.w === String(z[w.dataset.feld]))));
 
   // Kopf mit Ring: Anteile der Gehphasen, bei laufendem Teig der Fortschritt
-  const zeit = z.modus === 'zeit', stand = laeuft ? Math.max(0, Math.min(1, (jetzt - start) / H / e)) : 1;
-  const phasen = [[p.stock, 'var(--raum)', 'Ganzer Teig'], [p.kalt, 'var(--kalt)', 'Kühlschrank'], [p.stueck, 'var(--form)', 'Geformt']].filter(x => x[0]);
+  const zeit = z.modus === 'zeit', los = start - vorlauf(p) * H, anfang = p.vor ? los : start, stand = laeuft ? Math.max(0, Math.min(1, (jetzt - anfang) / (p.essen - anfang))) : 1;
+  const phasen = [[p.vor, 'var(--vor)', 'Vorteig'], [p.stock, 'var(--raum)', 'Ganzer Teig'], [p.kalt, 'var(--kalt)', 'Kühlschrank'], [p.stueck, 'var(--form)', 'Geformt']].filter(x => x[0]);
   $('#titel').textContent = z.art === 'focaccia' ? 'Focaccia' : A.n + 'teig';
   if (fehler) {
     ring('#ring', [[1, 'var(--kachel)']], 1, `<b class="lang">Geht nicht auf</b>`); $('#leg').textContent = '';
     $('#unter').textContent = fehler === 'viel' ? 'Mit so viel Hefe ist der Teig schon vor dem Formen reif.' : 'Mit so wenig Hefe wird der Teig auch nach drei Tagen nicht reif.';
   } else {
-    ring('#ring', phasen, stand, zeit ? `<b class="lang">${std(e)}</b><span>Gehzeit</span><em>${gramm(z.hefeG)} Hefe</em>` : `<b>${gramm(rez.hefe)}</b><span>${hefeName()}</span><em>${std(e)}</em>`);
+    ring('#ring', phasen, stand, zeit ? `<b class="lang">${std(lang)}</b><span>Gehzeit</span><em>${gramm(z.hefeG)} Hefe</em>` : `<b>${gramm(rez.hefe)}</b><span>${hefeName()}</span><em>${std(lang)}</em>`);
     $('#leg').innerHTML = phasen.map(([h, c, n]) => `<span style="--c:${c}">${n} ${std(h)}</span>`).join('');
-    $('#unter').textContent = laeuft ? `In den Ofen ${tag(p.essen)} um ${uhr(p.essen)} Uhr.` : `Knete ${tag(start - KNETEN * H)} um ${uhr(start - KNETEN * H)} Uhr, dann kommt der Teig ${tag(p.essen)} um ${uhr(p.essen)} Uhr in den Ofen.`;
+    $('#unter').textContent = laeuft ? `In den Ofen ${tag(p.essen)} um ${uhr(p.essen)} Uhr.` : `${p.vor ? 'Mische den Vorteig' : 'Knete'} ${tag(los)} um ${uhr(los)} Uhr, dann kommt der Teig ${tag(p.essen)} um ${uhr(p.essen)} Uhr in den Ofen.`;
   }
-  $('#s-zeit').textContent = fehler ? 'geht nicht auf' : std(e); $('#s-menge').textContent = `${z.anzahl} × ${zahl(z.gewicht)} g`;
+  $('#s-zeit').textContent = fehler ? 'geht nicht auf' : p.vor ? `${std(p.vor)} + ${std(e)}` : std(e); $('#s-menge').textContent = `${z.anzahl} × ${zahl(z.gewicht)} g`;
 
   // Programme mit der jeweiligen Hefemenge
   $('#programme').hidden = zeit; $('#hefebox').hidden = !zeit;
-  $('#programme').innerHTML = zeit ? '' : A.prog.map(([n, stock, kalt, stueck], i) => {
-    const q = { ...z, stock, kalt, stueck }, v = Teig.verlauf(q), h = Teig.rezept(q, Teig.hefeFuer(v[v.length - 1].eff, q.salz) * z.korr).hefe;
-    return `<button data-i="${i}" aria-pressed="${stock === z.stock && kalt === z.kalt && stueck === z.stueck}"><i></i><span><b>${n}</b><small>${kalt ? 'im Kühlschrank' : stock + stueck > 9 ? 'bei Raumtemperatur, wenig Hefe' : 'bei Raumtemperatur'}</small></span><em>${gramm(h)}<small>Hefe</small></em></button>`;
+  $('#programme').innerHTML = zeit ? '' : A.prog.map(([n, stock, kalt, stueck, vor = 0], i) => {
+    const q = { ...z, stock, kalt, stueck, vor }, v = Teig.verlauf(q), b = Teig.hefeFuer(v[v.length - 1].eff, q.salz) * z.korr, h = Teig.rezept(q, vor ? Teig.vorteig(q, b).gesamt : b).hefe;
+    return `<button data-i="${i}" aria-pressed="${stock === z.stock && kalt === z.kalt && stueck === z.stueck && vor === z.vor}"><i></i><span><b>${n}</b><small>${vor ? `${std(vor)} Vorteig, ${std(stock + stueck)} Hauptteig` : kalt ? 'im Kühlschrank' : stock + stueck > 9 ? 'bei Raumtemperatur, wenig Hefe' : 'bei Raumtemperatur'}</small></span><em>${gramm(h)}<small>Hefe</small></em></button>`;
   }).join('');
   if (document.activeElement !== $('#hefeG')) $('#hefeG').value = z.hefeG;
   $$('#hefeschnell button').forEach(b => druecken(b, +b.dataset.g === z.hefeG));
-  $('#hefeerg').textContent = fehler ? 'Kein Ergebnis mit dieser Menge.' : `Der Teig braucht ${std(e)}: ${std(p.stock)} am Stück${p.kalt ? `, ${std(p.kalt)} im Kühlschrank` : ''}, ${std(p.stueck)} geformt.`;
+  $('#hefeerg').textContent = fehler ? 'Kein Ergebnis mit dieser Menge.' : `Der ${p.vor ? 'Hauptteig' : 'Teig'} braucht ${std(e)}: ${std(p.stock)} am Stück${p.kalt ? `, ${std(p.kalt)} im Kühlschrank` : ''}, ${std(p.stueck)} geformt.`;
 
   for (const [k, , , , , f] of TEIGREGLER) {
     const fest = zeit && k === akt.feld;
     setzeRegler(k, fest && !fehler ? p[k] : z[k], fest && fehler ? 'geht nicht auf' : f(fest ? p[k] : z[k]), fest || (k === 'kuehl' && !z.kalt));
   }
+  $('#zwei').hidden = !z.vor; setzeRegler('vor', z.vor, std(z.vor)); setzeRegler('haupt', gesamt(p), fehler ? 'geht nicht auf' : std(e), zeit);
   for (const k of ['anzahl', 'gewicht']) if (document.activeElement !== $('#' + k)) $('#' + k).value = z[k];
   $('#s-temp').textContent = z.kalt ? `${grad(z.raum)}, ${grad(z.kuehl)}` : grad(z.raum);
   $('#s-phasen').textContent = [p.stock, p.kalt, p.stueck].filter(Boolean).map(std).join(' + ');
@@ -215,19 +232,25 @@ function zeigen() {
   $('#s-kurve').textContent = fehler ? '' : `gut von ${uhr(start + fenster.von * H)} bis ${uhr(start + fenster.bis * H)}`;
 
   // Hinweise
-  const nacht = laeuft || fehler ? [] : nachtSchritte(p, bk), spaet = !laeuft && start - KNETEN * H < jetzt - 6e4;
+  const nacht = laeuft || fehler ? [] : nachtSchritte(p, bk), spaet = !laeuft && los < jetzt - 6e4;
   const h = laeuft ? [] : fehler ? [fehler === 'viel' ? 'Nimm weniger Hefe oder lass den Teig kürzer gehen.' : 'Nimm mehr Hefe oder stell den Teig wärmer.']
-    : spaet ? [`Dafür hättest du ${tag(start - KNETEN * H)} um ${uhr(start - KNETEN * H)} Uhr kneten müssen.`, 'Ab jetzt rechnen', abJetzt]
+    : spaet ? [`Dafür hättest du ${tag(los)} um ${uhr(los)} Uhr ${p.vor ? 'den Vorteig mischen' : 'kneten'} müssen.`, 'Ab jetzt rechnen', abJetzt]
     : prozent > 3 ? ['So kurz braucht der Teig sehr viel Hefe und schmeckt danach. Lass ihn lieber eine Stunde länger gehen.']
     : akt.ende.alter > 45 ? ['So lange im Warmen hält kaum ein Mehl durch, der Teig wird klebrig. Kürzer gehen lassen oder den Kühlschrank nutzen.']
     : nacht.length ? (() => { const q = z.modus === 'hefe' && tagsueber(p, bk); return [`„${nacht[0].n}“ fällt auf ${uhr(nacht[0].ms)} Uhr nachts.`, q && `Auf ${std(gesamt(q))}${q.kalt && !p.kalt ? ' mit Kühlschrank' : ''} ändern`, () => { z.stock = q.stock; z.kalt = q.kalt; z.stueck = q.stueck; neu(); }]; })() : [];
   hinweis('#hinweis', ...h); hinweis('#p-hinweis', ...h);
 
-  // Abwiegen
-  $('#rezept').innerHTML = [['Mehl', rez.mehl], ['Wasser', rez.wasser], ['Salz', rez.salz], ...(p.oel ? [['Olivenöl', rez.oel]] : []), [hefeName(), rez.hefe, 1]]
-    .map(([n, v, x]) => `<div${x ? ' class="hefe"' : ''}><span>${n}</span><b>${gramm(v)}</b></div>`).join('');
-  const ml = rez.hefe * 100; $('#d-loesung').hidden = rez.hefe >= 2 || ml > rez.wasser;
-  const gl = Math.ceil(rez.hefe); $('#loesung').textContent = `Löse ${gl} g Hefe in ${99 * gl} g Wasser auf und rühr gut um. Davon gibst du ${zahl(ml)} g in den Teig und nimmst nur noch ${zahl(rez.wasser - ml * .99)} g normales Wasser dazu. Den Rest der Lösung schüttest du weg.`;
+  // Abwiegen, bei Rezepten mit Vorteig in zwei Schritten
+  const kachel = ([n, v, x]) => `<div${x ? ' class="hefe"' : ''}><span>${n}</span><b>${gramm(v)}</b></div>`, mv = vt ? rez.mehl * vt.anteil : 0, wv = vt ? mv : rez.wasser, hv = vt ? rez.hefe * vt.hefe / vt.gesamt : rez.hefe;
+  const korn = rez.mehl * z.vollkorn / 100, weiss = z.vollkorn ? 'Weißmehl' : basis(z.art) === 'pizza' && p.vor ? 'Pizzamehl' : 'Mehl';
+  if (vt) $('#rezept').innerHTML = '<h2>1. Vorteig</h2>' + [[weiss, mv], ['Wasser', wv], [hefeName(), hv, 1]].map(kachel).join('')
+    + '<h2>2. Hauptteig dazu</h2>' + [[weiss, rez.mehl - mv - korn], ...(korn ? [['Vollkornmehl', korn]] : []), ['Wasser', rez.wasser - wv], ['Salz', rez.salz], ...(p.oel ? [['Olivenöl', rez.oel]] : []), ...(vt.extra ? [[hefeName() + ' extra', rez.hefe - hv, 1]] : [])].map(kachel).join('');
+  else $('#rezept').innerHTML = [[weiss, rez.mehl - korn], ...(korn ? [['Vollkornmehl', korn]] : []), ['Wasser', rez.wasser], ['Salz', rez.salz], ...(p.oel ? [['Olivenöl', rez.oel]] : []), [hefeName(), rez.hefe, 1]]
+    .map(kachel).join('');
+  // Eine einzelne Kachel am Ende eines Abschnitts über beide Spalten ziehen
+  if (vt) { let n = 0; for (const k of $('#rezept').children) { n = k.tagName === 'H2' ? 0 : n + 1; if (n % 2 && (!k.nextElementSibling || k.nextElementSibling.tagName === 'H2')) k.style.gridColumn = '1/-1'; } }
+  const ml = hv * 100, gl = Math.ceil(hv); $('#d-loesung').hidden = hv >= 2 || ml > wv;
+  $('#loesung').textContent = `Löse ${gl} g Hefe in ${99 * gl} g Wasser auf und rühr gut um. Davon gibst du ${zahl(ml)} g in den ${vt ? 'Vorteig' : 'Teig'} und nimmst dort nur noch ${zahl(wv - ml * .99)} g normales Wasser dazu. Den Rest der Lösung schüttest du weg.`;
   const m = Teig.mehlTipp(akt.ende.alter), belegt = loest(z.art) === 'stueck';
   $('#s-mehl').textContent = belegt ? (pro() ? m.w : 'Eiweiß ' + m.eiweiss) : 'Type 550';
   $('#mehl').textContent = belegt ? `Nimm Pizzamehl (Tipo 00) oder Type 550 mit ${m.eiweiss} Eiweiß, das steht hinten auf der Packung. Je länger der Teig geht, desto mehr Eiweiß braucht er.${pro() ? ` Backstärke ${m.w}, Hefeanteil ${zahl(prozent * Teig.FAKTOR[z.hefeart], 3)} %.` : ''}`
@@ -236,16 +259,16 @@ function zeigen() {
   // Zeitplan
   const liste = schritte(p, start, akt.wt, bk), offen = $$('#plan details').map(d => d.open);
   if (document.activeElement !== $('#essen')) $('#essen').value = lokal(z.essen);
-  $('#start').hidden = $('#jetzt').hidden = laeuft; $('#start').disabled = !!fehler; $('#stopp').hidden = !laeuft; $('#kalender').hidden = !!nativ || !!fehler;
-  $('#plan').innerHTML = fehler ? '' : liste.map((s, i) => `<li class="${nachts(s.ms) ? 'nacht ' : ''}${s.ms < jetzt && laeuft ? 'vorbei' : ''}" style="--c:${s.t < 0 ? '#8e8e93' : s.t < p.stock ? 'var(--raum)' : s.t < p.stock + p.kalt ? 'var(--kalt)' : s.t < e ? 'var(--form)' : 'var(--gut)'}"><time>${uhr(s.ms)}<small>${tag(s.ms)}</small></time><details${offen[i] ? ' open' : ''}><summary><span>${s.n}</span></summary><div>${esc(s.x)}</div></details></li>`).join('');
+  $('#start').textContent = p.vor ? 'Vorteig ist gemischt, Uhr starten' : 'Teig ist geknetet, Uhr starten'; $('#start').hidden = $('#jetzt').hidden = laeuft; $('#start').disabled = !!fehler; $('#stopp').hidden = !laeuft; $('#kalender').hidden = !!nativ || !!fehler;
+  $('#plan').innerHTML = fehler ? '' : liste.map((s, i) => `<li class="${nachts(s.ms) ? 'nacht ' : ''}${s.ms < jetzt && laeuft ? 'vorbei' : ''}" style="--c:${s.t < -KNETEN ? 'var(--vor)' : s.t < 0 ? '#8e8e93' : s.t < p.stock ? 'var(--raum)' : s.t < p.stock + p.kalt ? 'var(--kalt)' : s.t < e ? 'var(--form)' : 'var(--gut)'}"><time>${uhr(s.ms)}<small>${tag(s.ms)}</small></time><details${offen[i] ? ' open' : ''}><summary><span>${s.n}</span></summary><div>${esc(s.x)}</div></details></li>`).join('');
   $('#band').hidden = $('#p-ring').hidden = !laeuft;
   if (laeuft) {
     const n = liste.find(s => s.ms > jetzt), r = Teig.reife(Teig.bei(akt.pts, (jetzt - start) / H).eff, akt.ende.eff);
     const t = n ? `${n.n} in ${std(Math.max(1 / 60, (n.ms - jetzt) / H))}` : jetzt < start + fenster.bis * H ? 'Der Teig ist reif' : 'Der Teig ist überreif';
     $('#p-titel').textContent = A.n + 'teig läuft'; ring('#p-ring', phasen, stand, n ? `<b class="lang">${std(Math.max(1 / 60, (n.ms - jetzt) / H))}</b><span>bis</span><em>${n.n}</em>` : `<b class="lang">${jetzt < start + fenster.bis * H ? 'reif' : 'überreif'}</b><span>jetzt backen</span>`); $('#band').textContent = `${A.n}teig läuft: ${t}`;
-    $('#p-unter').textContent = `Der Teig ist zu etwa ${zahl(Math.min(r * 100, 200))} % reif. Gut backen lässt er sich ungefähr von ${fensterText(start, fenster)}.`;
+    $('#p-unter').textContent = jetzt < start ? 'Der Vorteig arbeitet. Er ist gut, wenn er viele Blasen hat und in der Mitte leicht einsinkt.' : `Der Teig ist zu etwa ${zahl(Math.min(r * 100, 200))} % reif. Gut backen lässt er sich ungefähr von ${fensterText(start, fenster)}.`;
   } else {
-    $('#p-titel').textContent = 'Zeitplan'; $('#p-unter').textContent = fehler ? 'Erst muss die Hefemenge aufgehen.' : `${A.n}, ${std(e)} Gehzeit. Gut backen lässt sich der Teig ungefähr von ${fensterText(start, fenster)}.`;
+    $('#p-titel').textContent = 'Zeitplan'; $('#p-unter').textContent = fehler ? 'Erst muss die Hefemenge aufgehen.' : `${A.n}, ${std(lang)} Gehzeit. Gut backen lässt sich der Teig ungefähr von ${fensterText(start, fenster)}.`;
   }
   zeigeBacken(); zeigeBuch(); malen();
 }
@@ -270,7 +293,7 @@ function zeigeBacken() {
   for (let t = Math.floor(von / weite + 1) * weite; t < bis; t += weite) if (t - von > 5) werte.push(t);
   werte.push(bis);
   $('#tabelle').innerHTML = `<tr><th>Temperatur</th>${z.oefen.map(o => `<th>${esc(o.name)}</th>`).join('')}</tr>` + werte.map(t => `<tr${Math.abs(t - b.grad) < weite / 2 ? ' class="da"' : ''}><th scope="row">${grad(t)}</th>${alle.map(x => `<td>${t > x.r.max || t > x.o.max ? '–' : dauer(backen(z.bart, z.bgew, x.o, t).min)}</td>`).join('')}</tr>`).join('');
-  $('#b-formel').textContent = `Richtwert für ${zahl(Back.ART[b.art].ref)} g auf heißem Stein, zwischen bekannten Temperaturen interpoliert. Mehr Teig verlängert die Zeit mit (Gewicht / ${zahl(Back.ART[b.art].ref)} g) hoch ${zahl(Back.ART[b.art].exp, 1)}. Umluft zählt wie 20 °C mehr. Gerechnet wird gerade mit ${grad(b.T)}.`;
+  $('#b-formel').textContent = `Richtwert für ${zahl(Back.ART[b.art].ref)} g auf heißem Stein, zwischen bekannten Temperaturen interpoliert. Mehr Teig verlängert die Zeit mit (Gewicht / ${zahl(Back.ART[b.art].ref)} g) hoch ${zahl(Back.ART[b.art].exp, 1)}. Umluft zählt wie 20 °C mehr. Gerechnet wird gerade mit ${grad(b.T)}.${b.eich === 1 ? '' : ` Dazu Faktor ${zahl(b.eich, 2)}, damit die 40 Minuten bei 220 °C aus dem Rezept herauskommen.`}`;
   zeigeTimer(b);
 }
 
@@ -309,7 +332,7 @@ const URTEIL = { jung: 'zu wenig gegangen', gut: 'genau richtig', ueber: 'zu wei
 let urteil = '';
 const kurz = q => `${ARTEN[q.art].n}, ${std(q.e)}, ${gramm(q.hefe)} ${q.hefeart === 'frisch' ? 'Frischhefe' : 'Trockenhefe'}, ${grad(q.raum)}`;
 let zuletzt = null;   // gerade beendeter Teig, damit die Notiz ihn und nicht die nächste Planung beschreibt
-const jetzigerTeig = () => zuletzt || { art: z.art, e: akt.e, hefe: akt.rez.hefe, hefeart: z.hefeart, raum: z.raum };
+const jetzigerTeig = () => zuletzt || { art: z.art, e: akt.lang, hefe: akt.rez.hefe, hefeart: z.hefeart, raum: z.raum };
 function zeigeBuch() {
   $('#n-was').textContent = kurz(jetzigerTeig()); $$('#n-urteil button').forEach(b => druecken(b, b.dataset.w === urteil)); $('#n-sichern').disabled = !urteil;
   const pr = Math.round((z.korr - 1) * 100), ab = v => (v > 0 ? '+' : '−') + Math.abs(v) + ' %';
@@ -369,21 +392,22 @@ function malen() {
 }
 
 // ---------- Eingaben ----------
-function neu(verschieben = true) { if (verschieben && planStart(rechnen().p) - KNETEN * H < Date.now()) machbar(); zeigen(); sichern(); }
-function abJetzt() { z.essen = Math.ceil((Date.now() + (gesamt(rechnen().p) + KNETEN) * H) / 3e5) * 3e5; zeigen(); sichern(); }
+function neu(verschieben = true) { if (verschieben && planStart(rechnen().p) - vorlauf(z) * H < Date.now()) machbar(); zeigen(); sichern(); }
+function abJetzt() { z.essen = Math.ceil((Date.now() + (gesamt(rechnen().p) + vorlauf(z)) * H) / 3e5) * 3e5; zeigen(); sichern(); }
 const plus = (k, d, n) => `<button class="pm" type="button" data-k="${k}" data-d="${d}" aria-label="${n} ${d < 0 ? 'verringern' : 'erhöhen'}">${d < 0 ? '−' : '+'}</button>`;
 const stell = (k, n, e = '') => `<div class="stell"><label for="${k}">${n}</label><span>${plus(k, -1, n)}<input type="number" inputmode="numeric" id="${k}" aria-label="${n}${e}">${plus(k, 1, n)}</span></div>`;
 $('#menge').innerHTML = stell('anzahl', 'Stück') + stell('gewicht', 'Teig je Stück (g)'); $('#b-gewicht').innerHTML = stell('bgew', 'Teig je Stück (g)');
 $$('[data-regler]').forEach(d => d.innerHTML = REGLER[d.dataset.regler].map(([k, n, a, b, s]) => `<div class="regler"><label for="${k}"><span>${n}</span><output for="${k}"></output></label><div>${plus(k, -1, n)}<input type="range" id="${k}" min="${a}" max="${b}" step="${k === 'stueck' || k === 'stock' ? 'any' : s}">${plus(k, 1, n)}</div></div>`).join(''));
 const grenzen = k => k === 'anzahl' ? [1, 30, 1] : k === 'gewicht' ? ARTEN[z.art].gew : k === 'bgew' ? ARTEN[z.bart].gew : Object.values(REGLER).flat().find(r => r[0] === k).slice(2, 5);
-const wert = k => k === 'grad' ? backen(z.bart, z.bgew).grad : z[k];
+const wert = k => k === 'grad' ? backen(z.bart, z.bgew).grad : k === 'haupt' ? gesamt(z) : z[k];
 function setze(k, v) {
   const [lo, hi] = grenzen(k); v = +Math.max(lo, Math.min(hi, v)).toFixed(2);
   if (k === 'grad') { z.grade[backen(z.bart, z.bgew).key] = v; zeigen(); return sichern(); }
+  if (k === 'haupt') { z.stock = Math.max(.5, v - z.kalt - z.stueck); return neu(); }
   z[k] = v; if (k === 'gewicht' && z.art === z.bart) z.bgew = v;
-  k === 'bgew' ? (zeigeBacken(), sichern()) : neu(false);
+  k === 'bgew' ? (zeigeBacken(), sichern()) : neu(k === 'vor');
 }
-document.addEventListener('click', ev => { const b = ev.target.closest('.pm'); if (!b || b.disabled) return; const k = b.dataset.k, s = grenzen(k)[2]; if (k in z || k === 'grad') setze(k, (Math.round(wert(k) / s) + +b.dataset.d) * s); });
+document.addEventListener('click', ev => { const b = ev.target.closest('.pm'); if (!b || b.disabled) return; const k = b.dataset.k, s = grenzen(k)[2]; if (k in z || k === 'grad' || k === 'haupt') setze(k, (Math.round(wert(k) / s) + +b.dataset.d) * s); });
 $$('.regler input').forEach(i => {
   i.oninput = () => { const s = grenzen(i.id)[2]; setze(i.id, Math.round(i.value / s) * s); };
   if (i.step === 'any') i.onkeydown = ev => { const d = { ArrowRight: .5, ArrowUp: .5, ArrowLeft: -.5, ArrowDown: -.5 }[ev.key]; if (d) { ev.preventDefault(); setze(i.id, z[i.id] + d); } };
@@ -393,12 +417,12 @@ $$('[data-arten]').forEach(d => {
   d.innerHTML = Object.entries(ARTEN).map(([k, a]) => `<button data-art="${k}">${a.n}</button>`).join('');
   d.onclick = ev => {
     const k = ev.target.dataset.art; if (!k) return;
-    if (d.dataset.arten === 'backen') { z.bart = k; z.bgew = k === z.art ? z.gewicht : z.je[k]?.gewicht ?? ARTEN[k].g.gewicht; zeigeBacken(); return sichern(); }
+    if (d.dataset.arten === 'backen') { z.bart = k; if (z.oefen.some(o => o.id === ARTEN[k].ofen)) z.ofen = ARTEN[k].ofen; z.bgew = k === z.art ? z.gewicht : z.je[k]?.gewicht ?? ARTEN[k].g.gewicht; zeigeBacken(); return sichern(); }
     if (k === z.art) return;
-    z.je[z.art] = Object.fromEntries(JE.map(f => [f, z[f]])); Object.assign(z, ARTEN[k].g, z.je[k]); z.art = z.bart = k; z.bgew = z.gewicht; zuletzt = null; machbar(); neu(false);
+    z.je[z.art] = Object.fromEntries(JE.map(f => [f, z[f]])); Object.assign(z, OHNE, ARTEN[k].g, z.je[k]); z.art = z.bart = k; z.bgew = z.gewicht; if (z.oefen.some(o => o.id === ARTEN[k].ofen)) z.ofen = ARTEN[k].ofen; zuletzt = null; machbar(); neu(false);
   };
 });
-$('#programme').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const [, stock, kalt, stueck] = ARTEN[z.art].prog[b.dataset.i]; Object.assign(z, { stock, kalt, stueck }); machbar(); neu(false); $(`#programme [data-i="${b.dataset.i}"]`)?.focus({ preventScroll: true }); };
+$('#programme').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const [, stock, kalt, stueck, vor = 0] = ARTEN[z.art].prog[b.dataset.i]; Object.assign(z, { stock, kalt, stueck, vor }); machbar(); neu(false); $(`#programme [data-i="${b.dataset.i}"]`)?.focus({ preventScroll: true }); };
 $$('[data-feld]').forEach(w => w.onclick = ev => {
   const v = ev.target.dataset.w, k = w.dataset.feld; if (v == null || v === String(z[k])) return;
   if (k === 'modus' && v === 'zeit') z.hefeG = Math.max(.01, +akt.rez.hefe.toFixed(2));
@@ -438,8 +462,8 @@ $('#oefen').onclick = ev => {
 
 // Teig starten und beenden
 $('#start').onclick = () => {
-  const p = rechnen().p, t = Date.now(); z.lauf = t; z.essen = t + gesamt(p) * H; zeigen(); sichern(); scrollTo(0, 0);
-  nativ?.postMessage({ typ: 'erinnern', liste: schritte(p, t, akt.wt).filter(s => s.t > 0).map(s => ({ zeit: s.ms, titel: s.n, text: s.x })) });
+  const p = rechnen().p, t = Date.now(); z.lauf = t; z.essen = t + (gesamt(p) + (p.vor ? vorlauf(p) : 0)) * H; zeigen(); sichern(); scrollTo(0, 0);
+  nativ?.postMessage({ typ: 'erinnern', liste: schritte(p, akt.start, akt.wt).filter(s => s.ms > t + 1000).map(s => ({ zeit: s.ms, titel: s.n, text: s.x })) });
 };
 $('#stopp').onclick = () => {
   const alt = { lauf: z.lauf, essen: z.essen }; zuletzt = jetzigerTeig(); z.lauf = 0; z.essen = 0; nativ?.postMessage({ typ: 'erinnernAus' }); machbar(); zeigen(); sichern(); reiter('buch');
@@ -450,7 +474,7 @@ $('#svg').onpointerdown = $('#svg').onpointermove = ev => { zeiger = ev.clientX 
 $('#svg').onpointerleave = () => { zeiger = null; malen(); };
 $('#d-kurve').ontoggle = malen; addEventListener('resize', malen);
 
-$('#begriffe').innerHTML = [['Gehen lassen', 'Der Teig steht und die Hefe macht ihn luftig. Erst als ganzer Teig, dann noch einmal geformt.'], ['Reif', 'Der Teig ist genau richtig zum Backen: locker, aber noch nicht zusammengefallen.'], ['Fingerprobe', 'Drück mit dem Finger leicht in den Teig. Kommt die Delle langsam zurück, kann er in den Ofen.'],
+$('#begriffe').innerHTML = [['Gehen lassen', 'Der Teig steht und die Hefe macht ihn luftig. Erst als ganzer Teig, dann noch einmal geformt.'], ['Vorteig', 'Etwas Mehl, Wasser und die Hefe gehen schon mal vor. Das gibt mehr Geschmack und spart Hefe. Danach kommt der Rest dazu.'], ['Reif', 'Der Teig ist genau richtig zum Backen: locker, aber noch nicht zusammengefallen.'], ['Fingerprobe', 'Drück mit dem Finger leicht in den Teig. Kommt die Delle langsam zurück, kann er in den Ofen.'],
   ['Frischhefe und Trockenhefe', 'Frischhefe ist der weiche Würfel aus dem Kühlregal, Trockenhefe das Pulver im Tütchen.'], ['Wenig Hefe', 'Dauert länger, dafür schmeckt der Teig besser und liegt leichter im Magen.'], ['Pro', 'Oben rechts umschalten, wenn du Wasser, Salz, Gehphasen und den Verlauf selbst einstellen willst.']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 
 function reiter(t) {
@@ -481,7 +505,7 @@ if (!nativ) {
   $('#installieren button').onclick = () => { $('#installieren').hidden = true; try { localStorage.setItem('teigzeit2-installieren', '1'); } catch (e) {} };
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { zeigen(); wachbleiben(); } });
-if (!z.lauf && planStart(rechnen().p) - KNETEN * H < Date.now()) machbar();
+if (!z.lauf && planStart(rechnen().p) - vorlauf(z) * H < Date.now()) machbar();
 if (innerWidth > 860) $('#d-zeit').open = true;
 zeigeOefen(); zeigen(); reiter(z.timer.ende ? 'backen' : z.lauf ? 'plan' : 'teig'); sichern();
 setInterval(() => { if (!document.activeElement?.closest?.('#programme,#plan,#buch')) zeigen(); }, 30000);

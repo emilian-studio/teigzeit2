@@ -9,6 +9,12 @@ Oben rechts schaltest du zwischen **Einfach** und **Pro** um. „Einfach“ komm
 3. Raum- und Kühlschranktemperatur einstellen, beide verändern die Hefemenge stark.
 4. Abwiegen, was unter „Abwiegen“ steht. Unter 2 g Hefe erklärt die App, wie es ohne Feinwaage geht.
 
+## Papas Pizza und Papas Brot
+
+Beide Rezepte arbeiten mit einem Vorteig. Unter „Gehzeit“ stellst du **Vorteig** und **Hauptteig** getrennt ein. Die App passt dann an, wie viel Mehl, Wasser und Hefe in den Vorteig kommen, was für den Hauptteig übrig bleibt und wann du was tun musst.
+
+Voreingestellt sind 8 Stunden Vorteig und 12 Stunden Hauptteig. Angaben wie „ein Haufen“ oder „etwas mehr als die Hälfte Wasser“ sind als 62 % Wasser und eine berechnete Vorteigmenge übersetzt. Beim Brot gelten 40 Minuten bei 220 °C für zwei Laibe zu je 1150 g.
+
 ## Backen
 
 Ofen, Temperatur und Teigmenge wählen, die App nennt die Backzeit, die Schritte und startet auf Wunsch einen Timer. Zum Ton muss die App offen bleiben.
@@ -22,5 +28,5 @@ Der Zeitplan rechnet von der Backzeit rückwärts. „Termine in den Kalender“
 
 Alle Werte sind Richtwerte.
 
-- **Hefe:** Modell aus Teigzeit 1, Eichpunkt 0,22 % Frischhefe für 8 Stunden bei 24 °C. Am Ende entscheidet die Fingerprobe. Sauerteig deckt die App nicht ab.
+- **Hefe:** Modell aus Teigzeit 1, Eichpunkt 0,22 % Frischhefe für 8 Stunden bei 24 °C. Am Ende entscheidet die Fingerprobe. Beim Vorteig nimmt die App an, dass sich die Hefe bis zur Reife etwa verdreifacht, das ist ein Schätzwert. Sauerteig deckt die App nicht ab.
 - **Backzeit:** aus üblichen Rezeptangaben, nicht an deinen Öfen gemessen. Schau beim ersten Mal früher nach und trag Abweichungen beim Ofen ein.

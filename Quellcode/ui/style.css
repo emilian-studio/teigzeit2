@@ -1,5 +1,5 @@
 /* Apple-Fitness-Stil: schwarzer Grund, Flächen statt Rahmen, eine große Zahl im Ring */
-:root{color-scheme:dark;--karte:#1c1c1e;--kachel:#2c2c2e;--aktiv:#5b5b60;--linie:rgba(255,255,255,.09);--tinte:#fff;--leise:#a1a1a8;--akzent:#ff375f;--akzent-t:#ff6b88;--raum:#ff9f0a;--kalt:#64d2ff;--form:#ff375f;--gut:#30d158}
+:root{color-scheme:dark;--karte:#1c1c1e;--kachel:#2c2c2e;--aktiv:#5b5b60;--linie:rgba(255,255,255,.09);--tinte:#fff;--leise:#a1a1a8;--akzent:#ff375f;--akzent-t:#ff6b88;--vor:#bf5af2;--raum:#ff9f0a;--kalt:#64d2ff;--form:#ff375f;--gut:#30d158}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#000}
 body{margin:0;background:#000;color:var(--tinte);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -42,7 +42,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}fieldset:disabled{opacity:.6}
 body[data-tab=plan] .band{display:none}
 .band{width:100%;text-align:left;background:#3a1a22;color:#ffb3c2;margin-bottom:16px;padding:10px 16px}
 
-.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kacheln div{background:var(--karte);border-radius:16px;padding:12px 16px}.kacheln span{display:block;font-size:13px;color:var(--leise)}.kacheln b{display:block;font-size:26px;letter-spacing:-.03em;line-height:1.25}.kacheln .hefe b{color:var(--akzent-t)}.kacheln .hefe:nth-child(odd){grid-column:1/-1}
+.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kacheln div{background:var(--karte);border-radius:16px;padding:12px 16px}.kacheln span{display:block;font-size:13px;color:var(--leise)}.kacheln b{display:block;font-size:26px;letter-spacing:-.03em;line-height:1.25}.kacheln .hefe b{color:var(--akzent-t)}.kacheln h2{grid-column:1/-1;margin:8px 0 0}.kacheln h2:first-child{margin-top:0}.kacheln:not(:has(h2)) .hefe:nth-child(odd){grid-column:1/-1}
 .programme{margin-top:8px}.programme button{display:grid;grid-template-columns:22px 1fr auto;gap:0 14px;align-items:center;width:100%;text-align:left;border-radius:0;background:none;padding:11px 0;border-top:1px solid var(--linie)}
 .programme button:first-child{border-top:0}.programme i{width:22px;height:22px;border:2px solid #7c7c82;border-radius:50%}
 .programme [aria-pressed=true] i{border:7px solid var(--akzent)}.programme b{display:block}.programme small{font-size:13px;color:var(--leise);font-weight:400}

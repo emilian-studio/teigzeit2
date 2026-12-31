@@ -67,6 +67,24 @@
     while (b - a > 0.02) { const m = (a + b) / 2; if (eff(m) < soll) a = m; else b = m; }
     return { stunden: b, prozent: f / mehl * 100 };
   }
+  // Vorteig aus gleich viel Mehl und Wasser. Er soll nach p.vor Stunden reif sein und dann genug Hefe für den Hauptteig mitbringen.
+  // Bis zur Reife verdreifacht sich die Hefe etwa (Schätzwert). bedarf: Hefe in %, die der Hauptteig ohne Vorteig bräuchte.
+  const WACHSTUM = 3, ANTEIL = [0.1, 0.4];
+  function vorteig(p, bedarf) {
+    const reif = hefeFuer(rate(p.raum) * p.vor, 0), wunsch = bedarf / (WACHSTUM * reif);
+    const anteil = Math.max(ANTEIL[0], Math.min(ANTEIL[1], wunsch));
+    const hefe = Math.min(reif, bedarf / (WACHSTUM * anteil)) * anteil, extra = Math.max(0, bedarf - WACHSTUM * hefe);
+    return { anteil, hefe, extra: extra < 1e-9 ? 0 : extra, gesamt: hefe + extra };
+  }
+  // Umkehrung mit Vorteig: Hefemenge -> Stunden für das erste Gehen des Hauptteigs
+  function vorteigFuer(p, hefeGramm, korr = 1) {
+    const f = s => { const q = { ...p, stock: s }, v = verlauf(q), g = vorteig(q, hefeFuer(v[v.length - 1].eff, p.salz) * korr).gesamt; return { g, gramm: rezept(q, g).hefe }; };
+    let a = 0.5, b = 48;
+    if (f(a).gramm <= hefeGramm) return { fehler: 'viel' };
+    if (f(b).gramm > hefeGramm) return { fehler: 'wenig' };
+    while (b - a > 0.02) { const m = (a + b) / 2; if (f(m).gramm > hefeGramm) a = m; else b = m; }
+    return { stunden: b };
+  }
   function mehlTipp(alter) {
     if (alter < 7) return { w: 'W 200–240', eiweiss: '11–12 %' };
     if (alter < 13) return { w: 'W 240–280', eiweiss: '12–12,5 %' };
@@ -80,5 +98,5 @@
   }
   // Schüttwasser nach der Dreier-Regel, Mehl hat Raumtemperatur.
   const wasserTemp = p => Math.max(2, Math.min(40, 3 * p.teig - 2 * p.raum - (p.maschine ? 9 : 4)));
-  g.Teig = { rate, verlauf, bei, hefeFuer, effFuer, rezept, stueckFuer, stockFuer, mehlTipp, reife, fenster, wasserTemp, FAKTOR };
+  g.Teig = { rate, verlauf, bei, hefeFuer, effFuer, rezept, stueckFuer, stockFuer, vorteig, vorteigFuer, mehlTipp, reife, fenster, wasserTemp, FAKTOR };
 })(typeof window === 'undefined' ? globalThis : window);
