@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="de" data-stufe="einfach"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Hefemenge, Gehzeit, Backzeit und Zeitplan für Pizza, Brot und Flammkuchen">
-<meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#141715" media="(prefers-color-scheme:dark)">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Teigzeit 2"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Teigzeit 2"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <title>Teigzeit 2</title><link rel="stylesheet" href="style.css"></head><body>
@@ -21,17 +21,17 @@
 <div class="hinweis neutral" id="installieren" hidden><span>Als App sichern: in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.</span><button>Verstanden</button></div>
 
 <section data-seite="teig" class="teig">
-  <div class="oben"><div class="arten" data-arten="teig" role="group" aria-label="Was wird gebacken?"></div>
-    <h1 id="titel"></h1><p class="leise" id="unter"></p>
-    <div class="hinweis" id="hinweis" hidden role="status"><span></span><button></button></div></div>
+  <div class="oben"><h1 id="titel"></h1><div class="arten" data-arten="teig" role="group" aria-label="Was wird gebacken?"></div>
+    <div class="hero"><div class="ring" id="ring"></div><div><div class="leg" id="leg"></div><p class="leise" id="unter"></p>
+    <div class="hinweis" id="hinweis" hidden role="status"><span></span><button></button></div></div></div></div>
   <fieldset class="links eingabe">
-    <div class="karte k-zeit"><h2>Wie lange soll der Teig gehen?</h2>
+    <div class="karte liste">
+      <details id="d-zeit"><summary><span>Gehzeit</span><output id="s-zeit"></output></summary><div>
       <div class="wahl" data-feld="modus"><button data-w="hefe">Zeit wählen</button><button data-w="zeit">Hefe vorgeben</button></div>
       <div id="programme" class="programme" role="group" aria-label="Gehzeit"></div>
       <div id="hefebox" hidden><label class="gross-feld" for="hefeG"><span>So viel Hefe nehme ich</span><span><input type="number" inputmode="decimal" id="hefeG" min="0.01" max="100" step="0.01"> g</span></label>
-        <div class="schnell" id="hefeschnell"></div><p class="leise" id="hefeerg"></p></div></div>
-    <div class="karte k-menge"><h2>Wie viel?</h2><div id="menge"></div></div>
-    <div class="karte k-mehr">
+        <div class="schnell" id="hefeschnell"></div><p class="leise" id="hefeerg"></p></div></div></details>
+      <details id="d-menge"><summary><span>Menge</span><output id="s-menge"></output></summary><div id="menge"></div></details>
       <details id="d-temp"><summary><span>Raum und Kühlschrank</span><output id="s-temp"></output></summary><div><p class="leise">Miss am besten nach. Schon 2 °C mehr oder weniger verändern die Hefemenge deutlich.</p><div data-regler="temp"></div></div></details>
       <details data-pro><summary><span>Gehphasen genau einstellen</span><output id="s-phasen"></output></summary><div><div data-regler="phasen"></div></div></details>
       <details><summary><span>Hefeart</span><output id="s-hefeart"></output></summary><div><div class="wahl" data-feld="hefeart"><button data-w="frisch">Frischhefe</button><button data-w="trocken">Trockenhefe</button></div><p class="leise">Trockenhefe ist etwa dreimal so stark wie frische. Die App rechnet das um.</p></div></details>
@@ -41,21 +41,21 @@
       <details data-einfach><summary><span>Begriffe kurz erklärt</span></summary><div><dl id="begriffe"></dl></div></details>
     </div>
   </fieldset>
-  <aside class="rechts karte k-rezept"><h2>Abwiegen</h2><table id="rezept"></table>
+  <aside class="rechts"><div id="rezept" class="kacheln" role="group" aria-label="Abwiegen"></div><div class="karte liste">
     <details id="d-loesung"><summary><span>So wiegst du so wenig Hefe ab</span></summary><div><p id="loesung"></p></div></details>
     <details><summary><span>Welches Mehl?</span><output id="s-mehl"></output></summary><div><p id="mehl"></p></div></details>
-  </aside>
+  </div></aside>
 </section>
 
 <section data-seite="backen" class="backen">
-  <div class="oben"><div class="arten" data-arten="backen" role="group" aria-label="Was wird gebacken?"></div>
-    <h1 id="b-titel"></h1><p class="leise" id="b-unter"></p>
+  <div class="oben"><h1>Backen</h1><div class="arten" data-arten="backen" role="group" aria-label="Was wird gebacken?"></div>
+    <div class="hero"><div class="ring" id="b-ring"></div><div><div class="leg" id="b-leg"></div><p class="leise" id="b-unter"></p>
     <div class="hinweis" id="b-hinweis" hidden role="status"><span></span></div>
-    <div class="timer"><button class="voll" id="t-start"></button><div id="t-lauf" hidden><b id="t-rest" role="timer"></b><span id="t-text"></span><button id="t-stopp">Stoppen</button></div></div></div>
+    <div class="timer"><button class="voll" id="t-start">Timer starten</button><button id="t-stopp" hidden>Timer stoppen</button><span id="t-text" hidden></span></div></div></div></div>
   <div class="links">
     <div class="karte"><h2>Welcher Ofen?</h2><div id="ofenwahl" class="ofenwahl"></div><div data-regler="grad"></div><div id="b-gewicht"></div>
       <div id="unterbox"><h3>Worauf backst du?</h3><div class="wahl" id="unterlage"></div></div></div>
-    <div class="karte k-mehr">
+    <div class="karte liste">
       <details><summary><span>Belag, Bräune und Umluft</span><output id="s-genau"></output></summary><div>
         <div id="belagbox"><h3>Belag</h3><div class="wahl" data-back="belag"><button data-w="0.9">wenig</button><button data-w="1">normal</button><button data-w="1.2">viel</button></div></div>
         <h3>Bräune</h3><div class="wahl" data-back="braun"><button data-w="0.9">hell</button><button data-w="1">normal</button><button data-w="1.12">kräftig</button></div>
@@ -64,13 +64,13 @@
       <details><summary><span>Meine Öfen anpassen</span></summary><div id="oefen"></div></details>
     </div>
   </div>
-  <aside class="rechts karte"><h2>So backst du</h2><ol id="b-schritte" class="schritte"></ol>
-    <details data-pro><summary><span>So wird gerechnet</span></summary><div><p id="b-formel"></p></div></details></aside>
+  <aside class="rechts"><div class="karte"><h2>So backst du</h2><ol id="b-schritte" class="schritte"></ol></div>
+    <div class="karte liste" data-pro><details><summary><span>So wird gerechnet</span></summary><div><p id="b-formel"></p></div></details></div></aside>
 </section>
 
 <section data-seite="plan" class="plan">
-  <div class="oben"><h1 id="p-titel"></h1><p class="leise" id="p-unter"></p>
-    <div class="hinweis" id="p-hinweis" hidden role="status"><span></span><button></button></div></div>
+  <div class="oben"><h1 id="p-titel"></h1><div class="hero"><div class="ring" id="p-ring" hidden></div><div><p class="leise" id="p-unter"></p>
+    <div class="hinweis" id="p-hinweis" hidden role="status"><span></span><button></button></div></div></div></div>
   <div class="karte">
     <fieldset class="eingabe"><label class="gross-feld" for="essen"><span>In den Ofen um</span><input type="datetime-local" id="essen"></label></fieldset>
     <ol id="plan" class="zeitstrahl"></ol>
@@ -85,7 +85,7 @@
     <div class="wahl" id="n-urteil"><button data-w="jung">zu wenig gegangen</button><button data-w="gut">genau richtig</button><button data-w="ueber">zu weit gegangen</button></div>
     <label class="feld" for="n-text"><span>Notiz</span><textarea id="n-text" rows="3" maxlength="600" placeholder="Mehl, Belag, Backzeit, was du nächstes Mal anders machst"></textarea></label>
     <div class="knoepfe"><button class="voll" id="n-sichern">Speichern</button></div></div>
-  <div class="karte k-mehr" id="buch"></div>
+  <div class="karte liste" id="buch"></div>
 </section>
 </main>
 <div id="meldung" role="status" hidden><span></span><button></button></div>

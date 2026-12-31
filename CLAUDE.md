@@ -5,6 +5,7 @@ Web-App (Vanilla JS, keine Abhängigkeiten, deutsch), dazu eine Mac-Hülle in Sw
 - **Tabu:** `descentz111/teigzeit` und den Mac-Ordner `Teigzeit` nie ändern, nie dorthin pushen.
 - `Quellcode/ui/teig.js` Gärmodell (aus Teigzeit 1, ergänzt um `stockFuer`), `back.js` Backzeiten, `app.js` Oberfläche, `style.css`.
 - Tests: `cat ui/teig.js test/test.js > t.js && node t.js` und `cat ui/teig.js ui/back.js test/test2.js > t.js && node t.js`, jeweils in `Quellcode/`.
+- Design: Apple-Fitness-Stil (vom Nutzer gewählt), immer dunkel. Ring-Funktion `ring()` in `app.js`, Phasenfarben als CSS-Variablen `--raum`, `--kalt`, `--form`.
 - Wünsche: aufgeräumt, Details ausklappbar, wenig Hefe. „Einfach“ ohne Fachbegriffe (`data-einfach`), „Pro“ mit allem (`data-pro`).
 - Speicher: `localStorage` `teigzeit2`, Mac `Daten/teigzeit2.json`. Neue UI-Dateien auch in `sw.js` und `build_app.sh` eintragen.
 - Stand: Mac-App ist noch nicht gebaut oder getestet, iPhone ist nur in Handygröße im Browser geprüft.
