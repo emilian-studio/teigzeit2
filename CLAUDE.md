@@ -9,6 +9,7 @@ Web-App (Vanilla JS, keine Abhängigkeiten, deutsch), dazu eine Mac-Hülle in Sw
 - Icon-Quelle: `Quellcode/icon/icon.svg`.
 - Tests: `cat ui/teig.js test/test.js > t.js && node t.js` und `cat ui/teig.js ui/back.js test/test2.js > t.js && node t.js`, jeweils in `Quellcode/`.
 - Design: Apple-Fitness-Stil (vom Nutzer gewählt), immer dunkel. Ring-Funktion `ring()` in `app.js`, Phasenfarben als CSS-Variablen `--raum`, `--kalt`, `--form`.
+- Tableiste ist eine schwebende Glaskapsel. `backdrop-filter` nie direkt auf `.kopf` setzen, sonst hängt die fixierte Leiste am Kopf. `reiter()` steuert Übergang (`.rein`, `--r`) und Markierung (`--i`); Schalter `.wahl` gleiten per `:has()` (`--n`, `--i`, bis 5 Knöpfe).
 - Wünsche: aufgeräumt, Details ausklappbar, wenig Hefe. „Einfach“ ohne Fachbegriffe (`data-einfach`), „Pro“ mit allem (`data-pro`).
 - Eigene Rezepte des Nutzers: `papapizza`, `papabrot` in `ARTEN` mit Vorteig (`vor` in Stunden, Rechnung in `Teig.vorteig`). `eich` hält die erprobten 40 min beim Brot fest.
 - Speicher: `localStorage` `teigzeit2`, Mac `Daten/teigzeit2.json`. Neue UI-Dateien auch in `sw.js` und `build_app.sh` eintragen.

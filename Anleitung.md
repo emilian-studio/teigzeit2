@@ -7,7 +7,7 @@ Oben rechts schaltest du zwischen **Einfach** und **Pro** um. „Einfach“ komm
 1. Wähle, was du backst, und **wann es fertig sein soll**. Bei Pizza und Flammkuchen ist damit der fertige Teig gemeint, sonst das fertig gebackene Brot.
 2. Die App legt alle Handgriffe so, dass du nicht nachts, in der Schule oder unterwegs an den Teig musst. Passt es nicht anders, nutzt sie den Kühlschrank.
 3. Ist unklar, ob du da bist, fragt sie nach. Bei „Nein“ plant sie um. Unklar sind Schulnachmittage bis 18 Uhr und freie Tage von 10 bis 18 Uhr.
-4. Schulzeiten, Ferien, Schlaf und einzelne Termine stehen unter „Wann ich keine Zeit habe“. Bundesweite Feiertage kennt die App.
+4. Schulzeiten, Ferien, Schlaf und einzelne Termine stehen unter „Wann ich nicht kann“. Bundesweite Feiertage kennt die App.
 5. „Diesen Teig machen“ übernimmt den Plan nach **Mein Teig**. Dort steht immer der nächste Schritt mit den Mengen, und du hakst ab.
 
 Unter „Gehzeit“ kannst du Zeiten oder die Hefemenge auch selbst vorgeben. „Automatisch planen“ schaltet zurück. Raum- und Kühlschranktemperatur verändern die Hefemenge stark, miss also nach.

@@ -197,8 +197,10 @@ const hefeName = () => z.hefeart === 'frisch' ? 'Frischhefe' : 'Trockenhefe';
 function ring(sel, teile, stand, mitte) {
   const R = 97, U = 2 * Math.PI * R, summe = teile.reduce((a, t) => a + t[0], 0), roh = teile.map(t => Math.max(t[0] / summe, .035)), s = roh.reduce((a, b) => a + b, 0), luecke = teile.length > 1 ? 4 : 0;
   const bogen = (a, l, c, o) => l * U - luecke <= 0 ? '' : `<circle cx="114" cy="114" r="${R}" fill="none" stroke="${c}" stroke-width="22" opacity="${o}" stroke-dasharray="${(l * U - luecke).toFixed(2)} ${U.toFixed(2)}" stroke-dashoffset="${(-a * U).toFixed(2)}"/>`;
-  let a = 0, zeit = 0, x = '';
-  teile.forEach((t, i) => { const l = roh[i] / s, d = t[0] / summe, f = Math.max(0, Math.min(1, (stand - zeit) / d)); if (stand < 1) x += bogen(a, l, t[1], .22); if (f > 0) x += bogen(a, f < 1 ? Math.max(l * f, .012 + luecke / U) : l, t[1], 1); a += l; zeit += d; });
+  // Ein einzelner Abschnitt bekommt den Verlauf Pink nach Orange
+  const id = sel.slice(1) + '-verlauf', farbe = c => teile.length === 1 && c === 'var(--form)' ? `url(#${id})` : c;
+  let a = 0, zeit = 0, x = `<defs><linearGradient id="${id}" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#ff375f"/><stop offset="1" stop-color="#ff9f0a"/></linearGradient></defs>`;
+  teile.forEach((t, i) => { const l = roh[i] / s, d = t[0] / summe, f = Math.max(0, Math.min(1, (stand - zeit) / d)); if (stand < 1) x += bogen(a, l, farbe(t[1]), .22); if (f > 0) x += bogen(a, f < 1 ? Math.max(l * f, .012 + luecke / U) : l, farbe(t[1]), 1); a += l; zeit += d; });
   $(sel).innerHTML = `<svg viewBox="0 0 228 228" aria-hidden="true">${x}</svg><div>${mitte}</div>`;
 }
 
@@ -513,7 +515,9 @@ $('#stopp').onclick = () => { const zurueck = merken(), hatte = z.fertig; beende
 $('#j-fertig').onclick = () => {
   const zurueck = merken(), liste = schritte(akt.p, akt.start, akt.wt), n = liste[z.fertig]; z.fertig++;
   if (z.fertig >= liste.length) { beenden(); z.frage = 1; machbar(); }
-  zeigen(); sichern(); nativ && z.lauf && nativPlan(); scrollTo(0, 0); melden(`${n.n} erledigt`, 'Rückgängig', zurueck);
+  zeigen(); sichern(); nativ && z.lauf && nativPlan(); scrollTo(0, 0);
+  if (!ruhig.matches) $(z.lauf ? '#jetztdran' : '#nachher').animate([{ opacity: 0, transform: 'translateX(28px)' }, {}], { duration: 380, easing: 'cubic-bezier(.22,.8,.2,1)' });
+  melden(`${n.n} erledigt`, 'Rückgängig', zurueck);
 };
 $('#zurueck').onclick = () => { if (z.fertig) { z.fertig--; zeigen(); sichern(); nativPlan(); } };
 $('#j-timer').onclick = () => { z.bart = z.art; z.bgew = z.gewicht; zeigen(); reiter('backen'); };
@@ -528,10 +532,17 @@ $('#d-kurve').ontoggle = malen; addEventListener('resize', malen);
 $('#begriffe').innerHTML = [['Gehen lassen', 'Der Teig steht und die Hefe macht ihn luftig. Erst als ganzer Teig, dann noch einmal geformt.'], ['Vorteig', 'Etwas Mehl, Wasser und die Hefe gehen schon mal vor. Das gibt mehr Geschmack und spart Hefe. Danach kommt der Rest dazu.'], ['Reif', 'Der Teig ist genau richtig zum Backen: locker, aber noch nicht zusammengefallen.'], ['Fingerprobe', 'Drück mit dem Finger leicht in den Teig. Kommt die Delle langsam zurück, kann er in den Ofen.'],
   ['Frischhefe und Trockenhefe', 'Frischhefe ist der weiche Würfel aus dem Kühlregal, Trockenhefe das Pulver im Tütchen.'], ['Wenig Hefe', 'Dauert länger, dafür schmeckt der Teig besser und liegt leichter im Magen.'], ['Vorteig und Kühlschrank', 'Passt es mit deinen Zeiten nicht anders, plant die App den Teig über den Kühlschrank. Dort geht er viel langsamer.'], ['Pro', 'Oben rechts umschalten, wenn du Wasser, Salz, Gehphasen und den Verlauf selbst einstellen willst.']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 
+const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
+let reinzeit;
 function reiter(t) {
-  document.body.dataset.tab = t; $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t)); $$('[data-seite]').forEach(s => s.hidden = s.dataset.seite !== t); scrollTo(0, 0); malen();
+  const alle = $$('.tabs button').map(b => b.dataset.tab), vorher = alle.indexOf(document.body.dataset.tab), i = alle.indexOf(t);
+  document.body.dataset.tab = t; $('.tabs').style.setProperty('--i', i); $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t));
+  $$('[data-seite]').forEach(s => { s.hidden = s.dataset.seite !== t; if (i !== vorher) { s.classList.toggle('rein', !s.hidden); s.style.setProperty('--r', vorher < 0 ? 0 : Math.sign(i - vorher)); } });
+  if (i !== vorher) { clearTimeout(reinzeit); reinzeit = setTimeout(() => $$('.rein').forEach(s => s.classList.remove('rein')), 1000); }
+  scrollTo(0, 0); malen();
 }
-$$('.tabs button').forEach(b => b.onclick = () => reiter(b.dataset.tab));
+// Tippen auf den offenen Tab scrollt nach oben, wie bei Apple
+$$('.tabs button').forEach(b => b.onclick = () => b.dataset.tab === document.body.dataset.tab ? scrollTo({ top: 0, behavior: ruhig.matches ? 'auto' : 'smooth' }) : reiter(b.dataset.tab));
 
 // ---------- Kalenderdatei mit Erinnerungen ----------
 function kalender() {
