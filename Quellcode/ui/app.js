@@ -54,7 +54,7 @@ let z = {
   stufe: 'einfach', art: 'papapizza', je: {}, ...OHNE, ...ARTEN.papapizza.g, raum: 21, kuehl: 5, teig: 24, maschine: 0, hefeart: 'frisch', modus: 'hefe', hefeG: 1, essen: 0, lauf: 0, korr: 1, vorschlag: 0,
   bart: 'papapizza', bgew: 240, ofen: 'pizza', grade: {}, unter: {}, belag: 1, braun: 1, umluft: 0, timer: { ende: 0, dauer: 0, wechsel: 0, text: '' },
   oefen: [{ id: 'pizza', name: 'Pizzaofen', max: 450, typ: 'pizza', korr: 0 }, { id: 'haus', name: 'Haushaltsofen', max: 250, typ: 'haus', korr: 0 }], buch: [],
-  stand: 0, auto: 1, ziel: 0, fertig: 0, frage: 0, zeitenOk: 0,
+  stand: 0, verschoben: 0, auto: 1, ziel: 0, fertig: 0, frage: 0, zeitenOk: 0,
   zeiten: { schlaf: { von: '22:30', bis: '06:30', frei: '09:00' }, schule: { an: 1, tage: [1, 2, 3, 4, 5], von: '07:30', bis: '14:30' }, ferien: '', weg: [], da: [] }
 };
 try {
@@ -85,17 +85,24 @@ const uhr = ms => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', mi
 const tag = ms => { const a = new Date(ms).setHours(12, 0, 0, 0), b = new Date().setHours(12, 0, 0, 0), d = Math.round((a - b) / 24 / H); return d === 0 ? 'heute' : d === 1 ? 'morgen' : new Date(ms).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }); };
 const lokal = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 const fensterText = (s, f) => { const a = s + f.von * H, b = s + f.bis * H, zwei = tag(a) !== tag(b); return `${zwei ? tag(a) + ' ' : ''}${uhr(a)} bis ${zwei ? tag(b) + ' ' : ''}${uhr(b)} Uhr`; };
-const GRUND = { nacht: 'mitten in die Nacht', schule: 'in die Schulzeit', weg: 'in die Zeit, in der du unterwegs bist' };
+const GRUND = { nacht: 'in deine Schlafzeit', schule: 'in die Schulzeit', weg: 'in die Zeit, in der du unterwegs bist' };
 
 // ---------- Planen ----------
 const direkt = art => ['pizza', 'flammkuchen'].includes(basis(art));   // hier zählt der fertige Teig, sonst das fertige Gebäck
-const backVorlauf = () => direkt(z.art) ? 0 : Math.ceil(backen(z.art, z.gewicht).min / 15) * 15 * 6e4;
+const backVorlauf = (art = z.art, gewicht = z.gewicht) => direkt(art) ? 0 : Math.ceil(backen(art, gewicht).min / 15) * 15 * 6e4;
 let planfehler = null;
-function planwunsch() {
-  const A = ARTEN[z.art], g = { ...OHNE, ...A.g }, profile = A.prog.map(([, a, b, c, v = 0]) => [a, b, c, v]);
+function planwunsch(art = z.art) {
+  const A = ARTEN[art], g = { ...OHNE, ...A.g }, profile = A.prog.map(([, a, b, c, v = 0]) => [a, b, c, v]);
   if (g.vor) profile.push([1.5, 16, g.stueck, g.vor], [1.5, 38, g.stueck, g.vor]);
-  return { jetzt: Date.now(), zt: z.zeiten, ideal: g, profile, knet: KNETEN, stueckMax: direkt(z.art) ? 8 : 3 };
+  return { jetzt: Date.now(), zt: z.zeiten, ideal: g, profile, knet: KNETEN, stueckMax: direkt(art) ? 8 : 3 };
 }
+// Passt der ganze Weg bis zum Backen in die freie Zeit?
+function klappt(ziel, art = z.art) {
+  const g = art === z.art ? z.gewicht : (z.je[art] || ARTEN[art].g).gewicht, o = planwunsch(art), T = ziel - backVorlauf(art, g), bk = backen(art, g), frei = (ms, m) => Planer.geht(Planer.waehrend(ms, m, z.zeiten));
+  return T > Date.now() && frei(T - bk.vor * 6e4, bk.vor) && frei(T, direkt(art) ? 30 : bk.min) && !!Planer.suche({ ...o, T });
+}
+// Verwandtes Gebäck, das zum gewünschten Termin noch zu schaffen ist
+const ausweg = () => Object.keys(ARTEN).find(k => k !== z.art && basis(k) === basis(z.art) && klappt(z.ziel, k));
 // Legt die Gehzeiten so, dass alle Handgriffe passen. Gibt es keinen Weg, merkt sich planfehler den nächsten möglichen Termin.
 function planen() {
   if (z.lauf) return;
@@ -107,6 +114,8 @@ function frueheste(o = planwunsch()) {
   const bk = backen(z.art, z.gewicht), T = Planer.naechste(o, Math.max(z.ziel - backVorlauf(), Date.now()), bk.vor, direkt(z.art) ? 30 : bk.min);
   return T && T + backVorlauf();
 }
+// Vorschlag ohne Zutun des Nutzers: ein unmöglicher Termin rückt gleich auf den nächsten möglichen
+function vorschlagen() { machbar(); if (!z.lauf && z.auto && !klappt(z.ziel)) { const t = frueheste(); if (t) { z.ziel = t; planen(); } } }
 function zielStandard() { const d = new Date(Date.now() + 24 * H); d.setHours(19, 0, 0, 0); return +d; }
 // Neu rechnen. Bei selbst gewählten Zeiten rückt der Termin auf den nächsten Tag, an dem es noch klappt.
 function machbar() {
@@ -183,9 +192,10 @@ function schritte(p, start, wt, bk = backen(p.art, p.gewicht)) {
 const PFARBE = { vor: 'var(--vor)', knet: 'var(--raum)', kalt: 'var(--kalt)', form: 'var(--form)', ofen: '#8e8e93', back: 'var(--gut)', raus: 'var(--gut)' };
 
 // ---------- Anzeige ----------
-function hinweis(sel, text, knopf, tun) {
+function hinweis(sel, text, knopf, tun, knopf2, tun2) {
   const h = $(sel); h.hidden = !text; if (!text) return;
   h.firstElementChild.textContent = text; const b = h.children[1]; if (b) { b.hidden = !knopf; b.textContent = knopf || ''; b.onclick = tun; }
+  const c = h.children[2]; if (c) { c.hidden = !knopf2; c.textContent = knopf2 || ''; c.onclick = tun2; }
 }
 const druecken = (b, an) => b.setAttribute('aria-pressed', !!an);
 function setzeRegler(k, v, text, zu) {
@@ -215,17 +225,18 @@ function zeigen() {
   // Kopf mit Ring: Anteile der Gehphasen, bei laufendem Teig der Fortschritt
   const zeit = z.modus === 'zeit', los = start - vorlauf(p) * H, anfang = p.vor ? los : start, stand = laeuft ? Math.max(0, Math.min(1, (jetzt - anfang) / (p.essen - anfang))) : 1;
   const phasen = [[p.vor, 'var(--vor)', 'Vorteig'], [p.stock, 'var(--raum)', 'Ganzer Teig'], [p.kalt, 'var(--kalt)', 'Kühlschrank'], [p.stueck, 'var(--form)', 'Geformt']].filter(x => x[0]);
-  $('#titel').textContent = A.n; zeigeWann();
-  $('#ergebnis').hidden = !!planfehler && !laeuft;
+  $('#titel').textContent = laeuft ? A.n : 'Was backst du?'; $('#intro').hidden = laeuft || !!z.zeitenOk; zeigeWann();
+  $('#anzahlbox label').textContent = `Wie viele ${A.stk}?`;
+  $('#ergebnis').hidden = !!planfehler && !laeuft; $('#laufkarte').hidden = !laeuft; $('#ueberblick').hidden = $('#ablaufkarte').hidden = laeuft;
   if (fehler) {
     ring('#ring', [[1, 'var(--kachel)']], 1, `<b class="lang">Geht nicht auf</b>`); $('#leg').textContent = '';
     $('#unter').textContent = fehler === 'viel' ? 'Mit so viel Hefe ist der Teig schon vor dem Formen reif.' : 'Mit so wenig Hefe wird der Teig auch nach drei Tagen nicht reif.';
   } else {
     ring('#ring', phasen, stand, zeit ? `<b class="lang">${std(lang)}</b><span>Gehzeit</span><em>${gramm(z.hefeG)} Hefe</em>` : `<b>${gramm(rez.hefe)}</b><span>${hefeName()}</span><em>${lang % .5 ? std(lang) : knapp(lang) + ' h'}</em>`);
     $('#leg').innerHTML = phasen.map(([h, c, n]) => `<span style="--c:${c}">${n} ${h % .5 ? std(h) : knapp(h) + ' h'}</span>`).join('');
-    $('#unter').textContent = laeuft ? `In den Ofen ${tag(p.essen)} um ${uhr(p.essen)} Uhr.` : `${p.vor ? 'Los geht es mit dem Vorteig' : 'Los geht es mit dem Kneten'} ${tag(los)} um ${uhr(los)} Uhr.`;
+    $('#unter').textContent = '';
   }
-  $('#s-zeit').textContent = z.auto ? 'automatisch' : fehler ? 'geht nicht auf' : p.vor ? `${std(p.vor)} + ${std(e)}` : std(e); $('#s-menge').textContent = `${z.anzahl} × ${zahl(z.gewicht)} g`;
+  $('#s-zeit').textContent = z.auto ? 'automatisch' : fehler ? 'geht nicht auf' : p.vor ? `${std(p.vor)} + ${std(e)}` : std(e); $('#s-menge').textContent = `${zahl(z.gewicht)} g`; $('#s-rezept').textContent = fehler ? '' : `${gramm(rez.mehl)} Mehl, ${gramm(rez.hefe)} Hefe`;
 
   // Programme mit der jeweiligen Hefemenge
   $('#autobox').hidden = !!z.auto; $('#programme').hidden = zeit; $('#hefebox').hidden = !zeit;
@@ -251,8 +262,9 @@ function zeigen() {
   $('#s-kurve').textContent = fehler ? '' : `gut von ${uhr(start + fenster.von * H)} bis ${uhr(start + fenster.bis * H)}`;
 
   // Hinweise
-  const liste = schritte(p, start, akt.wt, bk), stoert = liste.find(x => !Planer.geht(x.lage) && x.ms > jetzt), spaet = !laeuft && los < jetzt - 6e4;
-  hinweis('#hinweis', ...(laeuft ? [] : planfehler ? [`Bis ${tag(z.ziel)} um ${uhr(z.ziel)} Uhr klappt es nicht, ohne dass du nachts, in der Schule oder unterwegs an den Teig musst.`, planfehler.naechste && `${tag(planfehler.naechste)} um ${uhr(planfehler.naechste)} nehmen`, () => { z.ziel = planfehler.naechste; z.auto = 1; neu(); }]
+  const liste = schritte(p, start, akt.wt, bk), stoert = liste.find(x => !Planer.geht(x.lage) && x.ms > jetzt), spaet = !laeuft && los < jetzt - 6e4, anders = !laeuft && planfehler && ausweg();
+  hinweis('#hinweis', ...(laeuft ? [] : planfehler ? [anders ? `${A.n} klappt bis ${tag(z.ziel)} um ${uhr(z.ziel)} Uhr nicht. ${ARTEN[anders].n} geht schneller und klappt noch.` : `${A.n} klappt bis ${tag(z.ziel)} um ${uhr(z.ziel)} Uhr nicht, ohne dass du nachts, in der Schule oder unterwegs ran musst.`,
+      planfehler.naechste && `${gross(tag(planfehler.naechste))} ${uhr(planfehler.naechste)}`, () => { z.ziel = planfehler.naechste; z.auto = 1; neu(); }, anders && `${ARTEN[anders].n} nehmen`, () => nimmArt(anders)]
     : fehler ? [fehler === 'viel' ? 'Nimm weniger Hefe oder lass den Teig kürzer gehen.' : 'Nimm mehr Hefe oder stell den Teig wärmer.']
     : spaet ? [`Dafür hättest du ${tag(los)} um ${uhr(los)} Uhr anfangen müssen.`, 'Ab jetzt rechnen', abJetzt]
     : stoert ? [`„${stoert.n}“ fällt ${tag(stoert.ms)} um ${uhr(stoert.ms)} Uhr ${GRUND[stoert.lage]}.`, ...(z.auto ? ['Andere Zeit vorschlagen', () => { z.ziel = frueheste() || z.ziel; neu(); }] : ['Automatisch planen', () => { z.auto = 1; neu(); }])]
@@ -284,10 +296,10 @@ function zeigen() {
     : `Weizenmehl Type 550 klappt immer. Bis zu ein Drittel kannst du durch Vollkorn oder Roggen ersetzen, dann 2 bis 3 % mehr Wasser nehmen und früher nachschauen: Vollkorn geht schneller.${pro() ? ` Hefeanteil ${zahl(prozent * Teig.FAKTOR[z.hefeart], 3)} %.` : ''}`;
 
   // Mein Teig: der laufende Teig mit dem nächsten Handgriff
-  $('#start').hidden = laeuft; $('#start').disabled = !!fehler || !!planfehler || spaet; $('#band').hidden = !laeuft; $('#leer').hidden = laeuft || !!z.frage; $('#nachher').hidden = laeuft || !z.frage; $('#laeuft').hidden = !laeuft;
+  $('#start').hidden = laeuft || !!fehler || !!planfehler || spaet; $('#start small').textContent = offenF || !z.zeitenOk ? 'Vorher noch eine kurze Frage' : `Start ${tag(los)} um ${uhr(los)} Uhr`; $('#p-unter').hidden = !laeuft; $('#band').hidden = !laeuft; $('#leer').hidden = laeuft || !!z.frage; $('#nachher').hidden = laeuft || !z.frage; $('#laeuft').hidden = !laeuft;
   $('#p-titel').textContent = laeuft ? A.n : 'Mein Teig';
   if (laeuft) {
-    const i = z.fertig, n = liste[i], rest = n && n.ms - jetzt, mengen = n && (n.k === 'vor' ? teil1 : n.k === 'knet' ? teil2 || alles : null), offen = $$('#plan details').map(d => d.open), dran = rest < 15 * 6e4;
+    const i = z.fertig, n = liste[i], rest = n && n.ms - jetzt, mengen = n && (n.k === 'vor' ? teil1 : n.k === 'knet' ? teil2 || alles : null), offen = $$('#plan details').map(d => d.open), dran = rest < 15 * 6e4, ungut = z.verschoben && liste.find((x, j) => j >= i && x.ms > jetzt && !Planer.geht(x.lage));
     const wann = n && (rest > 6e4 ? `in ${std(rest / H)}` : rest > -10 * 6e4 ? 'jetzt' : `seit ${std(-rest / H)}`);
     ring('#p-ring', phasen, stand, n ? `<b class="lang">${kurzStd(Math.max(1 / 60, Math.abs(rest) / H))}</b><span>${rest > 6e4 ? 'bis' : 'dran seit'}</span><em>${n.n}</em>` : '<b class="lang">Fertig</b>');
     $('#band').textContent = n ? `${A.n}: ${n.n} ${wann}` : `${A.n} ist fertig`;
@@ -296,7 +308,10 @@ function zeigen() {
     if (n) {
       $('#j-wann').textContent = dran ? 'Jetzt dran' : `Als Nächstes, ${tag(n.ms)} um ${uhr(n.ms)} Uhr`; $('#j-name').textContent = n.n; $('#j-text').textContent = n.x;
       $('#j-mengen').innerHTML = mengen ? mengen.map(([a, v]) => `<li><span>${a}</span><b>${gramm(v)}</b></li>`).join('') : ''; $('#j-fertig').className = dran ? 'voll' : ''; $('#j-timer').hidden = n.k !== 'back';
-      hinweis('#p-hinweis', ...(i === 0 && rest < -45 * 6e4 ? [`Du bist ${std(-rest / H)} zu spät dran. Noch nichts gemischt? Dann rechne neu.`, 'Neu planen', neuPlanen] : i > 0 && rest < -90 * 6e4 && n.k !== 'raus' ? ['Du bist spät dran. Verlass dich jetzt auf die Fingerprobe statt auf die Uhr.'] : []));
+      hinweis('#p-hinweis', ...(i === 0 && rest < -45 * 6e4 ? [`Du bist ${std(-rest / H)} zu spät dran. Fang jetzt an und tipp danach auf „Erledigt“, dann rückt alles nach hinten. Oder plane neu.`, 'Neu planen', neuPlanen] : i > 0 && rest < -90 * 6e4 && n.k !== 'raus' ? ['Du bist spät dran. Verlass dich jetzt auf die Fingerprobe statt auf die Uhr.']
+        : ungut ? [`„${ungut.n}“ fällt jetzt ${tag(ungut.ms)} um ${uhr(ungut.ms)} Uhr ${GRUND[ungut.lage]}. Stell den ${ungut.k === 'knet' && p.vor ? 'Vorteig' : 'Teig'} vorher in den Kühlschrank und mach weiter, sobald du wieder kannst. Dort geht er viel langsamer.`] : []));
+      const v = versatz; $('#versatz').hidden = !v;
+      if (v) { $('#versatz b').textContent = `${v.n}: gerade erst gemacht?`; $('#versatz small').textContent = `Geplant war ${tag(v.ms)} um ${uhr(v.ms)} Uhr. Bei „Ja“ rückt der ganze Plan ${std(Math.abs(v.um) / H)} nach ${v.um > 0 ? 'hinten' : 'vorne'}.`; }
     } else hinweis('#p-hinweis');
     $('#plan').innerHTML = liste.map((x, j) => `<li class="${j < i ? 'vorbei' : j === i ? 'dran' : ''}" style="--c:${PFARBE[x.k]}"><time>${uhr(x.ms)}<small>${tag(x.ms)}</small></time><details${offen[j] ? ' open' : ''}><summary><span>${x.n}</span></summary><div>${esc(x.x)}</div></details></li>`).join('');
     $('#stopp').textContent = i ? 'Teig beenden' : 'Plan ändern'; $('#zurueck').hidden = !i;
@@ -308,11 +323,17 @@ function zeigen() {
 
 // ---------- Wann soll es fertig sein? ----------
 const ZEITEN = [['12:30', 'Mittag'], ['16:00', 'Nachmittag'], ['19:00', 'Abend']], TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const gross = s => s[0].toUpperCase() + s.slice(1);
+let machbarkeit = {};   // Suche nur neu, wenn sich Gebäck, Zeiten, Ofen oder die halbe Stunde geändert haben
+function chipKlappt(datum, zeit) {
+  const k = JSON.stringify([z.art, z.gewicht, z.zeiten, z.ofen, z.grade, Math.floor(Date.now() / 18e5)]); if (machbarkeit.k !== k) machbarkeit = { k };
+  return machbarkeit[datum + zeit] ??= klappt(+new Date(`${datum}T${zeit}`)) ? 1 : 0;
+}
 function zeigeWann() {
   const d = new Date(z.ziel), da = Planer.datum(d), t = uhr(z.ziel), zt = z.zeiten, kurzTag = i => i === 0 ? 'Heute' : i === 1 ? 'Morgen' : i === 2 ? 'Übermorgen' : null;
   $('#w-titel').textContent = direkt(z.art) ? 'Wann soll der Teig fertig sein?' : `Wann ${z.anzahl > 1 ? 'sollen' : 'soll'} ${z.anzahl > 1 ? 'die ' + ARTEN[z.art].stk : { brot: 'das Brot', broetchen: 'das Brötchen', focaccia: 'die Focaccia' }[basis(z.art)]} fertig sein?`;
-  $('#tage').innerHTML = Array.from({ length: 8 }, (_, i) => { const x = new Date(); x.setDate(x.getDate() + i); const k = Planer.datum(x); return `<button data-tag="${k}" aria-pressed="${k === da}">${kurzTag(i) || TAGE[x.getDay()]}<small>${x.getDate()}.${x.getMonth() + 1}.</small></button>`; }).join('');
-  $('#uhrzeiten').innerHTML = ZEITEN.map(([v, n]) => `<button data-uhr="${v}" aria-pressed="${v === t}">${n}<small>${v}</small></button>`).join('');
+  $('#tage').innerHTML = Array.from({ length: 8 }, (_, i) => { const x = new Date(); x.setDate(x.getDate() + i); const k = Planer.datum(x), nie = !z.lauf && !ZEITEN.some(([v]) => chipKlappt(k, v)); return `<button data-tag="${k}" aria-pressed="${k === da}"${nie ? ' class="nie"' : ''}>${kurzTag(i) || TAGE[x.getDay()]}<small>${x.getDate()}.${x.getMonth() + 1}.</small></button>`; }).join('');
+  $('#uhrzeiten').innerHTML = ZEITEN.map(([v, n]) => { const nie = !z.lauf && !chipKlappt(da, v); return `<button data-uhr="${v}" aria-pressed="${v === t}"${nie ? ' class="nie"' : ''}>${n}<small>${nie ? 'geht nicht' : v}</small></button>`; }).join('');
   if (document.activeElement !== $('#um')) $('#um').value = t;
   const s = zt.schule, reihe = s.tage.length === 5 && !s.tage.includes(0) && !s.tage.includes(6) ? 'Mo bis Fr' : s.tage.map(i => TAGE[i]).join(', '), schule = s.an && s.tage.length ? `Schule ${reihe} ${s.von} bis ${s.bis}` : 'keine Schule';
   $('#s-zeiten').textContent = zt.weg.length ? `${zt.weg.length}× unterwegs` : s.an ? `Schule bis ${s.bis}` : 'ohne Schule';
@@ -439,7 +460,7 @@ function neu(verschieben = true) {
 function abJetzt() { z.essen = Math.ceil((Date.now() + (gesamt(rechnen().p) + vorlauf(z)) * H) / 3e5) * 3e5; z.ziel = z.essen + backVorlauf(); zeigen(); sichern(); }
 const plus = (k, d, n) => `<button class="pm" type="button" data-k="${k}" data-d="${d}" aria-label="${n} ${d < 0 ? 'verringern' : 'erhöhen'}">${d < 0 ? '−' : '+'}</button>`;
 const stell = (k, n, e = '') => `<div class="stell"><label for="${k}">${n}</label><span>${plus(k, -1, n)}<input type="number" inputmode="numeric" id="${k}" aria-label="${n}${e}">${plus(k, 1, n)}</span></div>`;
-$('#menge').innerHTML = stell('anzahl', 'Stück') + stell('gewicht', 'Teig je Stück (g)'); $('#b-gewicht').innerHTML = stell('bgew', 'Teig je Stück (g)');
+$('#anzahlbox').innerHTML = stell('anzahl', 'Anzahl'); $('#menge').innerHTML = stell('gewicht', 'Teig je Stück (g)'); $('#b-gewicht').innerHTML = stell('bgew', 'Teig je Stück (g)');
 $$('[data-regler]').forEach(d => d.innerHTML = REGLER[d.dataset.regler].map(([k, n, a, b, s]) => `<div class="regler"><label for="${k}"><span>${n}</span><output for="${k}"></output></label><div>${plus(k, -1, n)}<input type="range" id="${k}" min="${a}" max="${b}" step="${k === 'stueck' || k === 'stock' ? 'any' : s}">${plus(k, 1, n)}</div></div>`).join(''));
 const grenzen = k => k === 'anzahl' ? [1, 30, 1] : k === 'gewicht' ? ARTEN[z.art].gew : k === 'bgew' ? ARTEN[z.bart].gew : Object.values(REGLER).flat().find(r => r[0] === k).slice(2, 5);
 const wert = k => k === 'grad' ? backen(z.bart, z.bgew).grad : k === 'haupt' ? gesamt(z) : z[k];
@@ -462,10 +483,13 @@ $$('[data-arten]').forEach(d => {
   d.onclick = ev => {
     const k = ev.target.dataset.art; if (!k) return;
     if (d.dataset.arten === 'backen') { z.bart = k; if (z.oefen.some(o => o.id === ARTEN[k].ofen)) z.ofen = ARTEN[k].ofen; z.bgew = k === z.art ? z.gewicht : z.je[k]?.gewicht ?? ARTEN[k].g.gewicht; zeigeBacken(); return sichern(); }
-    if (k === z.art) return;
-    z.je[z.art] = Object.fromEntries(JE.map(f => [f, z[f]])); Object.assign(z, OHNE, ARTEN[k].g, z.je[k]); z.art = z.bart = k; z.bgew = z.gewicht; if (z.oefen.some(o => o.id === ARTEN[k].ofen)) z.ofen = ARTEN[k].ofen; machbar(); neu(false);
+    if (k !== z.art) nimmArt(k);
   };
 });
+function nimmArt(k) {
+  z.je[z.art] = Object.fromEntries(JE.map(f => [f, z[f]])); Object.assign(z, OHNE, ARTEN[k].g, z.je[k]); z.art = z.bart = k; z.bgew = z.gewicht; if (z.oefen.some(o => o.id === ARTEN[k].ofen)) z.ofen = ARTEN[k].ofen; machbar(); neu(false);
+  $('[data-arten=teig] [aria-pressed=true]').scrollIntoView({ block: 'nearest', inline: 'center' });
+}
 $('#programme').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const [, stock, kalt, stueck, vor = 0] = ARTEN[z.art].prog[b.dataset.i]; Object.assign(z, { stock, kalt, stueck, vor, auto: 0 }); machbar(); neu(false); $(`#programme [data-i="${b.dataset.i}"]`)?.focus({ preventScroll: true }); };
 $$('[data-feld]').forEach(w => w.onclick = ev => {
   const v = ev.target.dataset.w, k = w.dataset.feld; if (v == null || v === String(z[k])) return;
@@ -507,19 +531,30 @@ $('#oefen').onclick = ev => {
 
 // Teig übernehmen, abhaken und beenden
 const nativPlan = () => nativ?.postMessage({ typ: 'erinnern', liste: schritte(akt.p, akt.start, akt.wt).filter((s, i) => i >= z.fertig && s.ms > Date.now() + 1000).map(s => ({ zeit: s.ms, titel: s.n, text: s.x })) });
-$('#start').onclick = () => { z.lauf = Date.now(); z.fertig = 0; z.frage = 0; zeigen(); sichern(); reiter('plan'); nativPlan(); };
-function beenden() { z.lauf = 0; z.fertig = 0; nativ?.postMessage({ typ: 'erinnernAus' }); }
-function neuPlanen() { beenden(); z.auto = 1; machbar(); zeigen(); sichern(); reiter('teig'); }
-const merken = () => { const alt = { lauf: z.lauf, essen: z.essen, ziel: z.ziel, fertig: z.fertig, frage: 0, stock: z.stock, kalt: z.kalt, stueck: z.stueck, vor: z.vor, modus: z.modus, auto: z.auto }; return () => { Object.assign(z, alt); zeigen(); sichern(); reiter('plan'); nativPlan(); }; };
-$('#stopp').onclick = () => { const zurueck = merken(), hatte = z.fertig; beenden(); if (hatte) z.frage = 1; machbar(); zeigen(); sichern(); reiter(hatte ? 'plan' : 'teig'); if (hatte) melden('Teig beendet', 'Rückgängig', zurueck); };
+let versatz = null;   // zuletzt abgehakter Schritt, der deutlich neben dem Plan lag
+$('#laufkarte button').onclick = () => reiter('plan');
+$('#start').onclick = () => {
+  const f = [$('#zeitfrage'), $('#frage')].find(x => !x.hidden);
+  if (f) { f.scrollIntoView({ block: 'center', behavior: ruhig.matches ? 'auto' : 'smooth' }); if (!ruhig.matches) f.animate([{}, { transform: 'scale(1.03)' }, {}], { duration: 450, delay: 250, easing: 'ease-in-out' }); return; }
+  z.lauf = Date.now(); z.fertig = 0; z.frage = 0; zeigen(); sichern(); reiter('plan'); nativPlan();
+};
+function beenden() { z.lauf = 0; z.fertig = 0; z.verschoben = 0; versatz = null; nativ?.postMessage({ typ: 'erinnernAus' }); }
+function neuPlanen() { beenden(); z.auto = 1; vorschlagen(); zeigen(); sichern(); reiter('teig'); }
+const merken = () => { const alt = { lauf: z.lauf, essen: z.essen, ziel: z.ziel, fertig: z.fertig, frage: 0, stock: z.stock, kalt: z.kalt, stueck: z.stueck, vor: z.vor, modus: z.modus, auto: z.auto, verschoben: z.verschoben }; return () => { Object.assign(z, alt); versatz = null; zeigen(); sichern(); reiter('plan'); nativPlan(); }; };
+$('#stopp').onclick = () => { const zurueck = merken(), hatte = z.fertig, gebacken = hatte > schritte(akt.p, akt.start, akt.wt).findIndex(s => s.k === 'back'); beenden();
+  // Nach dem Teig nur fragen, wenn er auch gebacken wurde, sonst verstellt die Antwort die Hefe grundlos
+  if (gebacken) z.frage = 1; vorschlagen(); zeigen(); sichern(); reiter(gebacken ? 'plan' : 'teig'); if (hatte) melden('Teig beendet', 'Rückgängig', zurueck); };
 $('#j-fertig').onclick = () => {
-  const zurueck = merken(), liste = schritte(akt.p, akt.start, akt.wt), n = liste[z.fertig]; z.fertig++;
-  if (z.fertig >= liste.length) { beenden(); z.frage = 1; machbar(); }
+  const zurueck = merken(), liste = schritte(akt.p, akt.start, akt.wt), n = liste[z.fertig], um = Math.round((Date.now() - n.ms) / 3e5) * 3e5; z.fertig++;
+  versatz = Math.abs(um) >= 30 * 6e4 && ['vor', 'knet', 'kalt', 'form'].includes(n.k) ? { n: n.n, ms: n.ms, um } : null;
+  if (z.fertig >= liste.length) { beenden(); z.frage = 1; vorschlagen(); }
   zeigen(); sichern(); nativ && z.lauf && nativPlan(); scrollTo(0, 0);
   if (!ruhig.matches) $(z.lauf ? '#jetztdran' : '#nachher').animate([{ opacity: 0, transform: 'translateX(28px)' }, {}], { duration: 380, easing: 'cubic-bezier(.22,.8,.2,1)' });
   melden(`${n.n} erledigt`, 'Rückgängig', zurueck);
 };
-$('#zurueck').onclick = () => { if (z.fertig) { z.fertig--; zeigen(); sichern(); nativPlan(); } };
+$('#v-ja').onclick = () => { const zurueck = merken(), um = versatz.um; versatz = null; z.essen += um; z.ziel += um; z.verschoben = 1; zeigen(); sichern(); nativPlan(); melden(`Plan um ${std(Math.abs(um) / H)} verschoben`, 'Rückgängig', zurueck); };
+$('#v-nein').onclick = () => { versatz = null; zeigen(); };
+$('#zurueck').onclick = () => { versatz = null; if (z.fertig) { z.fertig--; zeigen(); sichern(); nativPlan(); } };
 $('#j-timer').onclick = () => { z.bart = z.art; z.bgew = z.gewicht; zeigen(); reiter('backen'); };
 $('#leer button').onclick = () => reiter('teig');
 $('#nachher').onclick = ev => { const w = ev.target.dataset.w; if (!w) return; const alt = z.korr; z.korr = Math.max(.4, Math.min(2.5, +(z.korr * { jung: 1.15, gut: 1, ueber: .85 }[w]).toFixed(3))); z.frage = 0; zeigen(); sichern(); reiter('teig'); if (w !== 'gut') melden(`Ab jetzt ${w === 'jung' ? 'etwas mehr' : 'etwas weniger'} Hefe`, 'Rückgängig', () => { z.korr = alt; zeigen(); sichern(); }); };
@@ -536,7 +571,7 @@ const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
 let reinzeit;
 function reiter(t) {
   const alle = $$('.tabs button').map(b => b.dataset.tab), vorher = alle.indexOf(document.body.dataset.tab), i = alle.indexOf(t);
-  document.body.dataset.tab = t; $('.tabs').style.setProperty('--i', i); $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t));
+  document.body.dataset.tab = t; $('#meldung').hidden = true; $('.tabs').style.setProperty('--i', i); $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t));
   $$('[data-seite]').forEach(s => { s.hidden = s.dataset.seite !== t; if (i !== vorher) { s.classList.toggle('rein', !s.hidden); s.style.setProperty('--r', vorher < 0 ? 0 : Math.sign(i - vorher)); } });
   if (i !== vorher) { clearTimeout(reinzeit); reinzeit = setTimeout(() => $$('.rein').forEach(s => s.classList.remove('rein')), 1000); }
   scrollTo(0, 0); malen();
@@ -568,7 +603,7 @@ if (!nativ) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { zeigen(); wachbleiben(); } });
 z.zeiten.weg = z.zeiten.weg.filter(w => w.bis > Date.now()); z.zeiten.da = z.zeiten.da.filter(w => w.bis > Date.now());
-if (!z.lauf) machbar();
+vorschlagen(); history.scrollRestoration = 'manual';
 $('#w-tag').value = Planer.datum(new Date(Date.now() + 24 * H));
 zeigeOefen(); zeigen(); reiter(z.timer.ende ? 'backen' : z.lauf || z.frage ? 'plan' : 'teig'); sichern();
 setInterval(() => { if (!document.activeElement?.closest?.('#programme,#plan,.wann')) { if (!z.lauf && z.auto && planStart(z) - vorlauf(z) * H < Date.now()) machbar(); zeigen(); } }, 30000);

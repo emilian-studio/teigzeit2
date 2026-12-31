@@ -20,14 +20,15 @@
 <div class="hinweis neutral" id="installieren" hidden><span>Als App sichern: in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.</span><button>Verstanden</button></div>
 
 <section data-seite="teig" class="teig">
-  <div class="oben"><h1 id="titel"></h1><div class="arten" data-arten="teig" role="group" aria-label="Was wird gebacken?"></div></div>
+  <div class="oben"><h1 id="titel"></h1><p class="leise" id="intro">Sag, wann es fertig sein soll. Die App plant alles und sagt dir, was du wann machst.</p><div class="arten" data-arten="teig" role="group" aria-label="Was wird gebacken?"></div></div>
   <div class="links">
     <fieldset class="eingabe wann karte">
+      <div id="anzahlbox"></div>
       <h2 id="w-titel"></h2>
       <div class="chips" id="tage" role="group" aria-label="Tag"></div>
       <div class="chips fest" id="uhrzeiten" role="group" aria-label="Uhrzeit"></div>
-      <div class="zeile"><label for="um">Genaue Uhrzeit</label><input type="time" id="um"></div>
-      <button id="frueh" class="breit">So früh wie möglich</button>
+      <div class="hinweis" id="hinweis" hidden role="status"><span></span><button></button><button></button></div>
+      <div class="zeile frueh"><button id="frueh">So früh es geht</button><label for="um">genau</label><input type="time" id="um"></div>
       <details id="d-zeiten"><summary><span>Wann ich nicht kann</span><output id="s-zeiten"></output></summary><div>
         <h3>Schule</h3><div class="wahl" id="schultage" role="group" aria-label="Schultage"></div>
         <div class="zeile"><span>von, bis</span><span><input type="time" data-zeit="schule.von" aria-label="Schule von"><input type="time" data-zeit="schule.bis" aria-label="Schule bis"></span></div>
@@ -42,7 +43,7 @@
         <button id="w-neu" class="breit">Eintragen</button></div></details>
     </fieldset>
     <fieldset class="eingabe liste karte anpassen">
-      <details id="d-menge"><summary><span>Menge</span><output id="s-menge"></output></summary><div id="menge"></div></details>
+      <details id="d-menge"><summary><span>Größe je Stück</span><output id="s-menge"></output></summary><div id="menge"></div></details>
       <details id="d-temp"><summary><span>Raum und Kühlschrank</span><output id="s-temp"></output></summary><div><p class="leise">Miss am besten nach. Schon 2 °C mehr oder weniger verändern die Hefemenge deutlich.</p><div data-regler="temp"></div></div></details>
       <details id="d-zeit"><summary><span>Gehzeit</span><output id="s-zeit"></output></summary><div>
       <div id="autobox" class="hinweis neutral"><span>Du hast die Gehzeit selbst gewählt.</span><button>Automatisch planen</button></div>
@@ -62,12 +63,12 @@
   <div class="rechts">
     <div class="frage" id="zeitfrage"><p><b>Stimmen diese Zeiten?</b><small></small></p><div><button id="z-passt">Passt</button><button id="z-aendern">Ändern</button></div></div>
     <div class="frage" id="frage" hidden role="status"><p id="f-text"></p><div><button id="f-ja">Ja, bin da</button><button id="f-nein">Nein</button></div></div>
-    <div class="hinweis" id="hinweis" hidden role="status"><span></span><button></button></div>
+    <div class="karte" id="laufkarte" hidden><h2>Dieser Teig läuft gerade</h2><p class="leise">Den nächsten kannst du planen, sobald er fertig ist.</p><button class="voll breit">Zu „Mein Teig“</button></div>
     <div id="ergebnis" class="ergebnis">
-      <div class="karte ueberblick"><div class="ring" id="ring"></div><div><div class="leg" id="leg"></div></div></div>
-      <div class="karte"><h2>Dein Ablauf</h2><p class="leise" id="unter"></p><ol id="ablauf" class="ablauf"></ol><button class="voll breit" id="start">Diesen Teig machen</button></div>
-      <div id="rezept" class="kacheln" role="group" aria-label="Rezept"></div>
+      <div class="karte ueberblick" id="ueberblick"><div class="ring" id="ring"></div><div><div class="leg" id="leg"></div></div></div>
+      <div class="karte" id="ablaufkarte"><h2>Dein Ablauf</h2><p class="leise" id="unter"></p><ol id="ablauf" class="ablauf"></ol></div>
       <div class="karte liste">
+        <details id="d-rezept"><summary><span>Zutaten</span><output id="s-rezept"></output></summary><div><div id="rezept" class="kacheln" role="group" aria-label="Rezept"></div></div></details>
         <details id="d-loesung"><summary><span>So wiegst du so wenig Hefe ab</span></summary><div><p id="loesung"></p></div></details>
         <details><summary><span>Welches Mehl?</span><output id="s-mehl"></output></summary><div><p id="mehl"></p></div></details>
       </div></div>
@@ -98,9 +99,10 @@
 <section data-seite="plan" class="plan">
   <div class="oben"><h1 id="p-titel"></h1><p class="leise" id="p-unter"></p></div>
   <div id="leer" class="karte leer"><h2>Noch kein Teig geplant</h2><p class="leise">Sag der App, wann er fertig sein soll. Hier steht dann, was du wann machen musst.</p><button class="voll breit">Teig planen</button></div>
-  <div id="nachher" class="karte" hidden><h2>Wie war der Teig?</h2><p class="leise">Damit passt die App die Hefe an deine Küche an.</p><div class="antworten"><button data-w="jung">Zu wenig aufgegangen</button><button data-w="gut">Genau richtig</button><button data-w="ueber">Zu weit aufgegangen</button></div></div>
+  <div id="nachher" class="karte" hidden><h2>Geschafft! Wie war der Teig?</h2><p class="leise">Damit passt die App die Hefe an deine Küche an.</p><div class="antworten"><button data-w="jung">Zu wenig aufgegangen</button><button data-w="gut">Genau richtig</button><button data-w="ueber">Zu weit aufgegangen</button></div></div>
   <div id="laeuft" class="ergebnis" hidden>
     <div class="ring" id="p-ring"></div>
+    <div class="frage" id="versatz" hidden role="status"><p><b></b><small></small></p><div><button id="v-ja">Ja, gerade eben</button><button id="v-nein">Nein, nach Plan</button></div></div>
     <div class="hinweis" id="p-hinweis" hidden role="status"><span></span><button></button></div>
     <div class="karte dranbox" id="jetztdran"><p id="j-wann"></p><h2 id="j-name"></h2><ul id="j-mengen" class="mengen"></ul><p id="j-text" class="leise"></p><div class="knoepfe"><button id="j-fertig">Erledigt</button><button id="j-timer">Zum Backtimer</button></div></div>
     <div class="karte" id="kalender"><h2>Lass dich erinnern</h2><p class="leise">Trägt alle Schritte in deinen Kalender ein. Dein Handy meldet sich dann zur richtigen Zeit, auch wenn die App zu ist.</p><button class="breit" id="kal-los">In den Kalender eintragen</button><p class="leise klein">Änderst du den Plan später, lösch die alten Termine im Kalender.</p></div>
@@ -108,5 +110,6 @@
   </div>
 </section>
 </main>
+<button class="voll" id="start" hidden>Diesen Teig machen<small></small></button>
 <div id="meldung" role="status" hidden><span></span><button></button></div>
 <script src="teig.js"></script><script src="back.js"></script><script src="planer.js"></script><script src="app.js"></script></body></html>
