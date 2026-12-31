@@ -1,0 +1,4 @@
+Daten/
+*.app
+.DS_Store
+.claude/

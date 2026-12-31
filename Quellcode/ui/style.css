@@ -1,0 +1,87 @@
+:root{color-scheme:light dark;--grund:#f4f5f2;--karte:#fff;--tinte:#1d231f;--leise:#5d665f;--linie:#e1e5df;--akzent:#2a6a49;--sanft:#e5eee8;--auf:#fff;--warn:#fbefdc;--warn-t:#6d4304;--nacht:#eef0eb}
+@media(prefers-color-scheme:dark){:root{--grund:#141715;--karte:#1d211f;--tinte:#ecefec;--leise:#a3ada5;--linie:#323934;--akzent:#82c9a1;--sanft:#24382d;--auf:#10201a;--warn:#392c18;--warn-t:#f3cd92;--nacht:#171a18}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--grund);color:var(--tinte);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+main{max-width:1040px;margin:0 auto;padding:24px max(24px,env(safe-area-inset-right)) 56px max(24px,env(safe-area-inset-left))}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.022em;font-weight:700;margin:0;text-wrap:balance}
+h2{font-size:18px;line-height:1.3;font-weight:650;margin:0 0 12px}h3{font-size:14px;font-weight:600;color:var(--leise);margin:18px 0 8px}
+p{margin:0}.leise{color:var(--leise)}.oben>.leise{margin-top:8px;max-width:62ch}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;min-height:44px;border:1px solid var(--linie);background:var(--karte);border-radius:10px;padding:8px 16px;font-weight:550}
+button:hover{border-color:var(--akzent)}button.voll{background:var(--akzent);border-color:var(--akzent);color:var(--auf)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+fieldset{border:0;margin:0;padding:0;min-width:0}fieldset:disabled{opacity:.6}
+
+.kopf{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:20px;background:var(--grund);border-bottom:1px solid var(--linie);padding:calc(8px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 8px max(24px,env(safe-area-inset-left))}
+.marke{font-weight:700;letter-spacing:-.01em}
+.tabs{display:flex;gap:4px;margin:0 auto}.tabs button{border:0;background:none;color:var(--leise);display:flex;align-items:center;gap:8px;padding:8px 14px}
+.tabs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs [aria-current=true]{color:var(--akzent);background:var(--sanft)}
+.wahl{display:flex;background:var(--nacht);border:1px solid var(--linie);border-radius:10px;padding:3px;gap:3px}
+.wahl button{flex:1;border:0;background:none;border-radius:7px;padding:6px 10px;color:var(--leise);line-height:1.2}
+.wahl [aria-pressed=true]{background:var(--karte);color:var(--tinte);box-shadow:0 0 0 1px var(--linie)}
+.wahl.klein button{min-height:36px;font-size:14px;padding:4px 12px}
+[data-stufe=einfach] [data-pro],[data-stufe=pro] [data-einfach]{display:none}
+
+.arten{display:flex;gap:6px;margin-bottom:22px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.arten button{flex:none;border-radius:22px;padding:8px 18px}.arten [aria-pressed=true]{background:var(--tinte);border-color:var(--tinte);color:var(--grund)}
+.teig,.backen{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px 24px;align-items:start}
+.oben{grid-column:1/-1;margin-bottom:4px}.links{display:grid;gap:20px;min-width:0}.rechts{position:sticky;top:84px}
+.plan,.buch{max-width:680px;margin:0 auto;display:grid;gap:20px}
+.karte{background:var(--karte);border:1px solid var(--linie);border-radius:16px;padding:20px;min-width:0}
+.hinweis{display:flex;gap:12px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--warn);color:var(--warn-t);border-radius:12px;padding:12px 16px;margin-top:16px}
+.hinweis span{flex:1 1 240px}.hinweis button{background:none;border-color:currentColor}.hinweis.neutral{background:var(--sanft);color:var(--tinte)}#installieren{margin:0 0 20px}
+.band{width:100%;text-align:left;background:var(--sanft);border-color:transparent;margin-bottom:20px;padding:10px 16px}
+
+.programme{margin-top:12px}.programme button{display:grid;grid-template-columns:20px 1fr auto;gap:0 14px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--linie);border-radius:0;background:none;padding:11px 4px}
+.programme button:first-child{border-top:0}.programme i{width:20px;height:20px;border:1.5px solid var(--leise);border-radius:50%}
+.programme [aria-pressed=true] i{border:6px solid var(--akzent)}.programme b{font-weight:600;display:block}.programme small{font-size:14px;color:var(--leise);font-weight:400}
+.programme em{font-style:normal;text-align:right;font-weight:600}.programme em small{display:block}
+.gross-feld{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;font-weight:600}
+input[type=number],input[type=datetime-local],input[type=text],textarea{background:var(--grund);border:1px solid var(--linie);border-radius:10px;padding:8px 10px;min-height:44px;min-width:0}
+input[type=number]{width:96px;text-align:right;-moz-appearance:textfield;appearance:textfield}input::-webkit-inner-spin-button{display:none}
+#hefebox{margin-top:16px}.schnell{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.schnell button{flex:1;padding:6px 8px}
+.stell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.stell+.stell{border-top:1px solid var(--linie)}
+.stell>span:last-child{display:flex;align-items:center;gap:6px}.stell input{width:78px;text-align:center;font-weight:600}
+.pm{width:44px;padding:0;font-size:22px;line-height:1;flex:none;font-weight:400;-webkit-user-select:none;user-select:none}
+.regler{margin-top:16px}.regler label{display:flex;justify-content:space-between;gap:12px}.regler output{font-weight:650}
+.regler>div{display:flex;gap:10px;align-items:center;margin-top:4px}input[type=range]{flex:1;min-width:0;accent-color:var(--akzent);height:44px;margin:0}
+
+details{border-top:1px solid var(--linie)}.k-mehr{padding:4px 20px}.k-mehr>details:first-child{border-top:0}
+[data-stufe=pro] .k-mehr>details:first-child,[data-stufe=einfach] .k-mehr>details:first-child{border-top:0}
+summary{display:flex;align-items:center;gap:12px;min-height:54px;cursor:pointer;list-style:none;font-weight:550}summary::-webkit-details-marker{display:none}
+summary output{margin-left:auto;color:var(--leise);font-weight:400;text-align:right;font-size:15px}
+summary::after{content:"";flex:none;width:8px;height:8px;border:solid var(--leise);border-width:0 1.8px 1.8px 0;transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}summary>span:only-child{margin-right:auto}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}details>div{padding:0 0 20px}details .leise{font-size:15px}details .wahl+.leise{margin-top:10px}
+dl{margin:0}dt{font-weight:600;margin-top:12px}dt:first-child{margin-top:0}dd{margin:2px 0 0;color:var(--leise)}
+
+table{width:100%;border-collapse:collapse}#rezept{margin-bottom:12px}#rezept th{font-weight:400;text-align:left}#rezept td{text-align:right;font-size:22px;font-weight:650}#rezept :is(th,td){padding:9px 0;border-top:1px solid var(--linie)}#rezept tr:first-child>*{border-top:0}#rezept .hefe{color:var(--akzent)}#rezept .hefe th{font-weight:600}
+.rollen{overflow-x:auto}.tabelle :is(th,td){text-align:right;padding:9px 6px;border-top:1px solid var(--linie);font-weight:400}.tabelle tr>:first-child{text-align:left}.tabelle tr:first-child>*{border-top:0;color:var(--leise);font-size:14px}.tabelle .da>*{font-weight:650;color:var(--akzent)}
+.ofenwahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.ofenwahl button{text-align:left;padding:12px 16px;border-radius:12px;overflow-wrap:anywhere}.ofenwahl small{display:block;font-weight:400;color:var(--leise)}.ofenwahl [aria-pressed=true]{border-color:var(--akzent);background:var(--sanft);box-shadow:inset 0 0 0 1px var(--akzent)}
+#b-gewicht{margin-top:12px}.schritte{margin:0 0 16px;padding-left:22px}.schritte li{padding:5px 0 5px 4px}.schritte li::marker{color:var(--leise)}
+.timer{margin-top:18px}#t-lauf{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;background:var(--sanft);border-radius:12px;padding:12px 16px}#t-rest{font-size:36px;line-height:1.1;letter-spacing:-.02em}#t-text{flex:1 1 160px}
+.ofen{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:end;padding:14px 0;border-top:1px solid var(--linie)}.ofen:first-child{border-top:0;padding-top:0}.ofen label{font-size:14px;color:var(--leise)}.ofen input{display:block;margin-top:4px;color:var(--tinte)}.ofen input[type=text]{width:100%}.ofen .wahl,.ofen .weg{grid-column:1/-1}.ofen .weg{justify-self:start}
+
+.zeitstrahl{list-style:none;margin:16px 0;padding:0}.zeitstrahl li{display:grid;grid-template-columns:78px 1fr;gap:0 26px;position:relative;padding:0 0 4px}
+.zeitstrahl li::before{content:"";position:absolute;left:86px;top:15px;width:9px;height:9px;border-radius:50%;background:var(--karte);border:2px solid var(--akzent)}
+.zeitstrahl li:not(:last-child)::after{content:"";position:absolute;left:92px;top:30px;bottom:-13px;width:1px;background:var(--linie)}
+.zeitstrahl time{padding-top:7px;font-weight:650;text-align:right}.zeitstrahl time small{display:block;font-weight:400;color:var(--leise)}
+.zeitstrahl details{border:0}.zeitstrahl summary{min-height:44px}.zeitstrahl details>div{padding:0 0 12px;color:var(--leise)}.zeitstrahl .vorbei{opacity:.5}.zeitstrahl .vorbei::before{background:var(--akzent)}.zeitstrahl .nacht time{color:var(--warn-t)}
+.knoepfe{display:flex;gap:10px;flex-wrap:wrap}.knoepfe .voll{flex:1 1 100%}.knoepfe button{flex:1 1 auto}
+.feld{display:block;margin:16px 0}.feld textarea{display:block;width:100%;margin-top:6px;resize:vertical}#n-urteil{margin-top:12px}.eintrag p{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:10px}
+#svg{display:block;width:100%;touch-action:pan-y;margin-top:8px}#svg text{fill:var(--leise);font-size:12px;font-family:inherit}#svg .ph{fill:var(--tinte);font-weight:600}
+#meldung{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;background:var(--tinte);color:var(--grund);border-radius:12px;padding:8px 10px 8px 18px;max-width:calc(100% - 32px)}#meldung button{background:none;border-color:currentColor}
+
+@media(max-width:860px){
+main{padding:16px max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.kopf{justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 16px 6px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;margin:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--karte);border-top:1px solid var(--linie);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex-direction:column;gap:2px;font-size:12px;padding:5px 2px}
+.teig,.backen{display:flex;flex-direction:column;align-items:stretch;gap:16px}.rechts{position:static}
+.teig .links{display:contents}.oben{order:0}.k-zeit{order:1}.k-menge{order:2}.k-rezept{order:3}.teig .k-mehr{order:4}
+.arten{margin:0 -16px 18px;padding:2px 16px}.karte{padding:18px 16px}.k-mehr{padding:2px 16px}
+#n-urteil,#unterlage{flex-wrap:wrap}#n-urteil button{flex:1 1 100%}
+#essen{-webkit-appearance:none;appearance:none}#meldung{bottom:calc(84px + env(safe-area-inset-bottom));width:calc(100% - 32px);justify-content:space-between}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
